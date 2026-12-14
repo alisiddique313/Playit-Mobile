@@ -26,10 +26,31 @@ async function getDatabase() {
       );
       CREATE INDEX IF NOT EXISTS idx_media_type ON media(media_type);
       CREATE INDEX IF NOT EXISTS idx_media_filename ON media(filename);
+      CREATE TABLE IF NOT EXISTS favorite_media (
+        id TEXT PRIMARY KEY NOT NULL,
+        uri TEXT NOT NULL,
+        filename TEXT NOT NULL,
+        media_type TEXT NOT NULL CHECK(media_type IN ('audio', 'video')),
+        duration REAL NOT NULL DEFAULT 0,
+        modified_at INTEGER NOT NULL DEFAULT 0,
+        added_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS play_history (
+        id TEXT NOT NULL,
+        uri TEXT NOT NULL,
+        filename TEXT NOT NULL,
+        media_type TEXT NOT NULL CHECK(media_type IN ('audio', 'video')),
+        duration REAL NOT NULL DEFAULT 0,
+        played_at INTEGER NOT NULL,
+        PRIMARY KEY (id, played_at)
+      );
+      CREATE INDEX IF NOT EXISTS idx_history_played_at ON play_history(played_at DESC);
     `);
   }
   return database;
 }
+
+const mediaColumns = "id, uri, filename, media_type AS mediaType, duration, modified_at AS modifiedAt";
 
 export async function replaceMediaLibrary(items: LocalMedia[]) {
   const db = await getDatabase();
@@ -52,6 +73,60 @@ export async function replaceMediaLibrary(items: LocalMedia[]) {
 export async function getSavedMedia(): Promise<LocalMedia[]> {
   const db = await getDatabase();
   return db.getAllAsync<LocalMedia>(
-    "SELECT id, uri, filename, media_type AS mediaType, duration, modified_at AS modifiedAt FROM media ORDER BY filename COLLATE NOCASE ASC"
+    `SELECT ${mediaColumns} FROM media ORDER BY filename COLLATE NOCASE ASC`
+  );
+}
+
+export async function setMediaFavorite(item: LocalMedia, favorite: boolean) {
+  const db = await getDatabase();
+  if (!favorite) {
+    await db.runAsync("DELETE FROM favorite_media WHERE id = ?", item.id);
+    return;
+  }
+  await db.runAsync(
+    "INSERT OR REPLACE INTO favorite_media (id, uri, filename, media_type, duration, modified_at, added_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    item.id,
+    item.uri,
+    item.filename,
+    item.mediaType,
+    item.duration,
+    item.modifiedAt,
+    Date.now()
+  );
+}
+
+export async function getFavoriteMedia(): Promise<LocalMedia[]> {
+  const db = await getDatabase();
+  return db.getAllAsync<LocalMedia>(
+    `SELECT id, uri, filename, media_type AS mediaType, duration, modified_at AS modifiedAt FROM favorite_media ORDER BY added_at DESC`
+  );
+}
+
+export async function recordPlayback(item: LocalMedia) {
+  const db = await getDatabase();
+  await db.runAsync(
+    "INSERT INTO play_history (id, uri, filename, media_type, duration, played_at) VALUES (?, ?, ?, ?, ?, ?)",
+    item.id,
+    item.uri,
+    item.filename,
+    item.mediaType,
+    item.duration,
+    Date.now()
+  );
+}
+
+export async function getRecentHistory(limit = 50): Promise<LocalMedia[]> {
+  const db = await getDatabase();
+  return db.getAllAsync<LocalMedia>(
+    `SELECT h.id, h.uri, h.filename, h.media_type AS mediaType, h.duration, 0 AS modifiedAt
+     FROM play_history h
+     INNER JOIN (
+       SELECT id, MAX(played_at) AS latest_played
+       FROM play_history
+       GROUP BY id
+     ) latest ON latest.id = h.id AND latest.latest_played = h.played_at
+     ORDER BY h.played_at DESC
+     LIMIT ?`,
+    Math.max(1, Math.min(200, Math.floor(limit)))
   );
 }
