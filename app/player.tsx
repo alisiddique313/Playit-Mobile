@@ -56,17 +56,6 @@ function AudioPlayerScreen({ uri, filename, onNext, onPrevious, canNext, canPrev
         <Pressable onPress={() => seek(10)} style={styles.sideControl}><Ionicons name="play-forward" size={25} color={colors.text} /></Pressable>
       </View>
       <View style={styles.queueControls}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Previous video" disabled={!canPrevious} onPress={onPrevious} style={styles.queueButton}>
-          <Ionicons name="play-skip-back" size={19} color={canPrevious ? colors.text : colors.muted} />
-          <Text style={styles.queueText}>Previous</Text>
-        </Pressable>
-        <Text style={styles.queueLabel}>PLAY QUEUE</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Next video" disabled={!canNext} onPress={onNext} style={styles.queueButton}>
-          <Text style={styles.queueText}>Next</Text>
-          <Ionicons name="play-skip-forward" size={19} color={canNext ? colors.text : colors.muted} />
-        </Pressable>
-      </View>
-      <View style={styles.queueControls}>
         <Pressable accessibilityRole="button" accessibilityLabel="Previous track" disabled={!canPrevious} onPress={onPrevious} style={styles.queueButton}>
           <Ionicons name="play-skip-back" size={19} color={canPrevious ? colors.text : colors.muted} />
           <Text style={styles.queueText}>Previous</Text>
@@ -123,6 +112,17 @@ function VideoPlayerScreen({ uri, filename, onNext, onPrevious, canNext, canPrev
           <Ionicons name={isPlaying ? "pause" : "play"} size={30} color={colors.background} />
         </Pressable>
         <Pressable onPress={() => seek(10)} style={styles.sideControl}><Ionicons name="play-forward" size={25} color={colors.text} /></Pressable>
+      </View>
+      <View style={styles.queueControls}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Previous video" disabled={!canPrevious} onPress={onPrevious} style={styles.queueButton}>
+          <Ionicons name="play-skip-back" size={19} color={canPrevious ? colors.text : colors.muted} />
+          <Text style={styles.queueText}>Previous</Text>
+        </Pressable>
+        <Text style={styles.queueLabel}>PLAY QUEUE</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Next video" disabled={!canNext} onPress={onNext} style={styles.queueButton}>
+          <Text style={styles.queueText}>Next</Text>
+          <Ionicons name="play-skip-forward" size={19} color={canNext ? colors.text : colors.muted} />
+        </Pressable>
       </View>
       {status === "error" ? <Text style={styles.error}>{error?.message || "This video could not be played."}</Text> : null}
     </View>
