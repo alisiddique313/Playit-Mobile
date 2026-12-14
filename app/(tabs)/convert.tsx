@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import * as SecureStore from "expo-secure-store";
+import * as MediaLibrary from "expo-media-library";
 import { colors } from "@/theme";
 import { decodePairingKey, decryptPayload, encryptPayload } from "@/companionCrypto";
 
@@ -75,7 +76,19 @@ export default function ConvertScreen() {
           await FileSystem.writeAsStringAsync(outputUri, result.dataBase64, {
             encoding: FileSystem.EncodingType.Base64,
           });
-          setMessage("Conversion complete. Saved inside Playit Mobile: " + safeName);
+          let savedToLibrary = false;
+          try {
+            const permission = await MediaLibrary.requestPermissionsAsync();
+            if (permission.granted) {
+              await MediaLibrary.createAssetAsync(outputUri);
+              savedToLibrary = true;
+            }
+          } catch {
+            // Keep the private app copy if media-library saving is unavailable.
+          }
+          setMessage(savedToLibrary
+            ? "Conversion complete. Saved to your Android media library: " + safeName
+            : "Conversion complete. Saved in Playit Mobile private storage: " + safeName);
           return;
         }
         if (current.status === "failed" || current.status === "cancelled") {
