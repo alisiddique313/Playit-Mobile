@@ -3,7 +3,7 @@
 Android-first companion app for Playit Media Player.
 
 ## Stack
-- Expo + React Native + TypeScript
+- Expo SDK 54 + React Native + TypeScript
 - Expo Router
 - SQLite local database for the scanned media index
 - Expo MediaLibrary for Android audio/video discovery
@@ -11,10 +11,11 @@ Android-first companion app for Playit Media Player.
 - expo-video / expo-audio for the upcoming playback milestone
 
 ## Run locally
-1. Install Node.js LTS.
+1. Install Node.js LTS (Node 20.19+ recommended for this Expo SDK).
 2. Run `npm install`.
-3. Run `npx expo start`.
-4. For native media access, create and run a development build on an Android device.
+3. Run `npx expo install --check` and resolve any reported package mismatch.
+4. Run `npx expo start`.
+5. For native media access, create and run a development build on an Android device.
 
 ## Current milestone
 - Android audio/video media-library permission configuration.
@@ -26,7 +27,7 @@ Android-first companion app for Playit Media Player.
 
 ## Planned milestones
 1. App foundation and navigation.
-2. Android media permissions, scanning, and local database. (In progress)
+2. Android media permissions, scanning, and local database. (Implemented in source; device validation pending)
 3. Audio/video playback, queues, playlists, favorites, and history.
 4. Secure Windows desktop pairing and remote controls.
 5. Desktop-assisted media conversion.
