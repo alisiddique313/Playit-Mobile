@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -9,7 +9,7 @@ import {
   View
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { colors } from "@/theme";
 import {
   getFavoriteMedia,
@@ -58,9 +58,11 @@ export default function LibraryScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    void loadSaved();
-  }, [loadSaved]);
+  useFocusEffect(
+    useCallback(() => {
+      void loadSaved();
+    }, [loadSaved])
+  );
 
   const scan = async () => {
     setScanning(true);
