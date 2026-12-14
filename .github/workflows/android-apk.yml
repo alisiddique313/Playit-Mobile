@@ -42,7 +42,6 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           accept-android-sdk-licenses: true
-          # The legacy `tools` package was removed from Google's SDK repository.
           packages: platform-tools platforms;android-36 build-tools;36.0.0
 
       - name: Install JavaScript dependencies
@@ -57,43 +56,39 @@ jobs:
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install
 
-      - name: Inspect Expo Android publication metadata
+      - name: Inspect resolved Expo Android projects
         run: |
           node <<'NODE'
-          const fs = require('node:fs');
-          const path = require('node:path');
-          const root = 'node_modules';
-          let found = 0;
-          function walk(dir) {
-            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-              if (entry.name === '.bin') continue;
-              const full = path.join(dir, entry.name);
-              if (entry.isDirectory()) walk(full);
-              else if (entry.name === 'expo-module.config.json') {
-                try {
-                  const config = JSON.parse(fs.readFileSync(full, 'utf8'));
-                  const plugins = config.android?.gradlePlugins ?? [];
-                  for (const plugin of plugins) {
-                    if (plugin.publication && !plugin.publication.version) {
-                      found++;
-                      console.log('MISSING_PUBLICATION_VERSION', full, JSON.stringify(plugin));
-                    }
-                  }
-                } catch (error) {
-                  console.log('INVALID_MODULE_CONFIG', full, String(error));
-                }
+          const { execFileSync } = require('node:child_process');
+          const raw = execFileSync('npx', ['expo-modules-autolinking', 'resolve', '--platform', 'android'], { encoding: 'utf8' });
+          const result = JSON.parse(raw);
+          const modules = result.modules ?? [];
+          console.log('RESOLVED_ANDROID_MODULE_COUNT', modules.length);
+          let missing = 0;
+          modules.forEach((module, index) => {
+            const projects = module.projects ?? [];
+            console.log('EXPO_MODULE', index, module.packageName ?? module.name ?? module.name, 'PROJECTS', projects.length);
+            projects.forEach((project, projectIndex) => {
+              const publication = project.publication;
+              console.log('EXPO_PROJECT', index, projectIndex, JSON.stringify({
+                name: project.name,
+                sourceDir: project.sourceDir,
+                publication
+              }));
+              if (publication && !publication.version) {
+                missing++;
+                console.log('MISSING_PUBLICATION_VERSION', index, projectIndex, module.packageName ?? module.name, JSON.stringify(project));
               }
-            }
-          }
-          walk(root);
-          console.log('MODULE_PUBLICATION_ISSUES', found);
+            });
+          });
+          console.log('RESOLVED_PUBLICATION_ISSUES', missing);
           NODE
 
       - name: Build debug APK
         working-directory: android
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
