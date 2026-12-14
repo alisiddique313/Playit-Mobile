@@ -7,28 +7,34 @@ Android-first companion app for Playit Media Player.
 - Expo Router
 - SQLite local database for the scanned media index
 - Expo MediaLibrary for Android audio/video discovery
+- expo-audio for audio playback
+- expo-video for video playback and optional picture-in-picture
 - Zustand foundation for shared app state
-- expo-video / expo-audio for the upcoming playback milestone
 
 ## Run locally
 1. Install Node.js LTS (Node 20.19+ recommended for this Expo SDK).
 2. Run `npm install`.
 3. Run `npx expo install --check` and resolve any reported package mismatch.
-4. Run `npx expo start`.
-5. For native media access, create and run a development build on an Android device.
+4. Run `npx expo start` for the JavaScript development server.
+5. Build and run the native Android app with `npx expo run:android`.
 
-## Current milestone
+## Implemented
 - Android audio/video media-library permission configuration.
-- Device scan with paginated media discovery.
-- Local SQLite index for discovered media.
-- Library screen with All / Music / Videos filters and scan status.
+- Paginated device scan and SQLite media index.
+- Library screen with All / Music / Videos filters.
+- Tap a scanned item to open the player.
+- Audio playback with play/pause, seek back/forward 10 seconds, and progress.
+- Video playback with play/pause, seek back/forward 10 seconds, progress, and fullscreen support.
+- Audio background playback and video picture-in-picture config.
 
-> The scan requires a native development build after adding expo-media-library. Expo Go may not contain the required native module version. The media rows are indexed, but tapping a row does not start playback yet.
+## Validation notes
+Native playback requires a development build after native dependencies or config plugins change. Build and test on a physical Android device. The GitHub source has not been compiled or device-tested by the remote repository connector.
 
 ## Planned milestones
-1. App foundation and navigation.
-2. Android media permissions, scanning, and local database. (Implemented in source; device validation pending)
-3. Audio/video playback, queues, playlists, favorites, and history.
-4. Secure Windows desktop pairing and remote controls.
-5. Desktop-assisted media conversion.
-6. Android device testing and release APK.
+1. App foundation and navigation. (Complete)
+2. Android media permissions, scanning, and local database. (Source complete; user device tested)
+3. Local audio/video playback. (Source added; device testing pending)
+4. Playlists, favorites, history, and queue controls.
+5. Secure Windows desktop pairing and remote controls.
+6. Desktop-assisted media conversion.
+7. Android release build and QA.
