@@ -6,6 +6,7 @@ import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { useEvent } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { colors } from "@/theme";
+import { recordPlayback } from "@/database";
 
 type MediaType = "audio" | "video";
 
@@ -102,10 +103,17 @@ function VideoPlayerScreen({ uri, filename }: { uri: string; filename: string })
 }
 
 export default function PlayerScreen() {
-  const params = useLocalSearchParams<{ uri?: string; filename?: string; mediaType?: string }>();
+  const params = useLocalSearchParams<{ id?: string; uri?: string; filename?: string; mediaType?: string; duration?: string }>();
+  const id = typeof params.id === "string" ? params.id : "";
   const uri = typeof params.uri === "string" ? params.uri : "";
   const filename = typeof params.filename === "string" ? params.filename : "Unknown media";
   const mediaType: MediaType = params.mediaType === "video" ? "video" : "audio";
+  const duration = Number(params.duration) || 0;
+
+  useEffect(() => {
+    if (!id || !uri) return;
+    void recordPlayback({ id, uri, filename, mediaType, duration, modifiedAt: 0 }).catch(() => undefined);
+  }, [id, uri, filename, mediaType, duration]);
 
   return (
     <View style={styles.page}>
