@@ -21,7 +21,9 @@ Android-first companion app for Playit Media Player.
 ## Implemented
 - Android audio/video media-library permission configuration.
 - Paginated device scan and SQLite media index.
-- Library screen with All / Music / Videos filters.
+- Library screen with All / Music / Videos / Favorites / Recently played filters.
+- Persistent favorites stored in SQLite.
+- Playback history recorded in SQLite, with most recently played items shown first.
 - Tap a scanned item to open the player.
 - Audio playback with play/pause, seek back/forward 10 seconds, and progress.
 - Video playback with play/pause, seek back/forward 10 seconds, progress, and fullscreen support.
@@ -34,7 +36,7 @@ Native playback requires a development build after native dependencies or config
 1. App foundation and navigation. (Complete)
 2. Android media permissions, scanning, and local database. (Source complete; user device tested)
 3. Local audio/video playback. (Source added; device testing pending)
-4. Playlists, favorites, history, and queue controls.
+4. Playlists and queue controls.
 5. Secure Windows desktop pairing and remote controls.
 6. Desktop-assisted media conversion.
 7. Android release build and QA.
