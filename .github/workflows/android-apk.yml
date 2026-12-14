@@ -57,6 +57,38 @@ jobs:
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install
 
+      - name: Inspect Expo Android publication metadata
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const root = 'node_modules';
+          let found = 0;
+          function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              if (entry.name === '.bin') continue;
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) walk(full);
+              else if (entry.name === 'expo-module.config.json') {
+                try {
+                  const config = JSON.parse(fs.readFileSync(full, 'utf8'));
+                  const plugins = config.android?.gradlePlugins ?? [];
+                  for (const plugin of plugins) {
+                    if (plugin.publication && !plugin.publication.version) {
+                      found++;
+                      console.log('MISSING_PUBLICATION_VERSION', full, JSON.stringify(plugin));
+                    }
+                  }
+                } catch (error) {
+                  console.log('INVALID_MODULE_CONFIG', full, String(error));
+                }
+              }
+            }
+          }
+          walk(root);
+          console.log('MODULE_PUBLICATION_ISSUES', found);
+          NODE
+
       - name: Build debug APK
         working-directory: android
         run: |
