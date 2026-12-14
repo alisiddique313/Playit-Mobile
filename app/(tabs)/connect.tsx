@@ -96,9 +96,9 @@ export default function ConnectScreen() {
     }
   };
 
-  const command = async (action: string) => {
+  const command = async (action: string, values: Record<string, number> = {}) => {
     try {
-      await sendEncrypted("/api/control", { action });
+      await sendEncrypted("/api/control", { action, ...values });
       await refreshStatus();
     } catch {
       setError("Command could not reach the desktop.");
@@ -133,6 +133,15 @@ export default function ConnectScreen() {
             <Pressable style={s.control} onPress={() => void command("previous")}><Text style={s.controlText}>|◀</Text></Pressable>
             <Pressable style={s.playButton} onPress={() => void command("toggle")}><Text style={s.playText}>{desktop?.playing ? "Ⅱ" : "▶"}</Text></Pressable>
             <Pressable style={s.control} onPress={() => void command("next")}><Text style={s.controlText}>▶|</Text></Pressable>
+          </View>
+          <View style={s.extraControls}>
+            <Pressable style={s.smallControl} onPress={() => void command("seek", { positionMs: Math.max(0, (desktop?.positionMs || 0) - 10000) })}><Text style={s.buttonText}>−10 sec</Text></Pressable>
+            <Pressable style={s.smallControl} onPress={() => void command("seek", { positionMs: Math.min(desktop?.durationMs || 0, (desktop?.positionMs || 0) + 10000) })}><Text style={s.buttonText}>+10 sec</Text></Pressable>
+          </View>
+          <Text style={s.muted}>Desktop volume: {Math.round(desktop?.volume ?? 100)}%</Text>
+          <View style={s.extraControls}>
+            <Pressable style={s.smallControl} onPress={() => void command("volume", { value: Math.max(0, (desktop?.volume ?? 100) - 10) })}><Text style={s.buttonText}>Volume −</Text></Pressable>
+            <Pressable style={s.smallControl} onPress={() => void command("volume", { value: Math.min(100, (desktop?.volume ?? 100) + 10) })}><Text style={s.buttonText}>Volume +</Text></Pressable>
           </View>
           <Pressable style={s.outlineButton} onPress={() => void command("stop")}><Text style={s.buttonText}>Stop playback</Text></Pressable>
           <Pressable style={s.disconnect} onPress={() => void disconnect()}><Text style={s.dangerText}>Disconnect and revoke access</Text></Pressable>
@@ -175,6 +184,8 @@ const s = StyleSheet.create({
   statusRow: { flexDirection: "row", alignItems: "center", gap: 9 }, dot: { width: 9, height: 9, borderRadius: 6, backgroundColor: colors.accent },
   connected: { color: colors.accent, fontSize: 11, fontWeight: "800" }, track: { color: colors.text, fontSize: 20, fontWeight: "700", marginTop: 24 },
   controls: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 24, marginVertical: 24 },
+  extraControls: { flexDirection: "row", justifyContent: "center", gap: 12, marginTop: 12 },
+  smallControl: { flex: 1, backgroundColor: colors.surfaceRaised, borderRadius: 10, padding: 13, alignItems: "center" },
   control: { width: 52, height: 52, alignItems: "center", justifyContent: "center", borderRadius: 26, backgroundColor: colors.surfaceRaised },
   controlText: { color: colors.text, fontSize: 20 }, playButton: { width: 66, height: 66, borderRadius: 33, alignItems: "center", justifyContent: "center", backgroundColor: colors.accent },
   playText: { color: "#090B10", fontSize: 24, fontWeight: "900" }, primaryButton: { backgroundColor: colors.accent, borderRadius: 12, padding: 15, alignItems: "center", marginTop: 22 },
