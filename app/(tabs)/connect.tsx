@@ -3,9 +3,11 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as SecureStore from "expo-secure-store";
 import { colors } from "@/theme";
+import { decodePairingKey, decryptPayload, encryptPayload } from "@/companionCrypto";
 
-type Connection = { baseUrl: string; token: string };
+type Connection = { baseUrl: string; token: string; key: string };
 type DesktopState = { connected?: boolean; playing?: boolean; title?: string | null; positionMs?: number; durationMs?: number; volume?: number };
+type Envelope = { nonce: string; ciphertext: string };
 
 const STORAGE_KEY = "playit.desktop.connection";
 
@@ -26,19 +28,30 @@ export default function ConnectScreen() {
     });
   }, []);
 
+  const sendEncrypted = useCallback(async <T,>(path: string, body: unknown): Promise<T> => {
+    if (!connection) throw new Error("No paired desktop.");
+    const key = decodePairingKey(connection.key);
+    const envelope = await encryptPayload(key, { ...body as object, token: connection.token });
+    const response = await fetch(`${connection.baseUrl}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(envelope),
+    });
+    const result = await response.json() as Envelope | { error?: string };
+    if (!response.ok) throw new Error("Desktop rejected the encrypted request.");
+    return decryptPayload<T>(key, result as Envelope);
+  }, [connection]);
+
   const refreshStatus = useCallback(async () => {
     if (!connection) return;
     try {
-      const response = await fetch(`${connection.baseUrl}/api/state`, {
-        headers: { Authorization: `Bearer ${connection.token}` },
-      });
-      if (!response.ok) throw new Error("Desktop connection was rejected");
-      setDesktop(await response.json() as DesktopState);
+      const state = await sendEncrypted<DesktopState>("/api/state", {});
+      setDesktop(state);
       setError("");
     } catch {
-      setError("Cannot reach the desktop. Check that both devices are on the same Wi-Fi.");
+      setError("Cannot reach the paired desktop. Check that both devices are on the same Wi-Fi.");
     }
-  }, [connection]);
+  }, [connection, sendEncrypted]);
 
   useEffect(() => {
     if (!connection) return;
@@ -56,17 +69,23 @@ export default function ConnectScreen() {
       if (qr.protocol !== "playit:" || qr.hostname !== "pair") throw new Error("This is not a Playit pairing QR code.");
       const host = qr.searchParams.get("host");
       const port = qr.searchParams.get("port") || "47831";
-      const code = qr.searchParams.get("code");
-      if (!host || !code || !/^\\d{6}$/.test(code)) throw new Error("The pairing QR code is incomplete.");
+      const keyText = qr.searchParams.get("key");
+      if (!host || !keyText || !/^\d{1,5}$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
+        throw new Error("The pairing QR code is incomplete.");
+      }
+      const key = decodePairingKey(keyText);
+      const envelope = await encryptPayload(key, { type: "pair" });
       const baseUrl = `http://${host}:${port}`;
       const response = await fetch(`${baseUrl}/api/pair`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code }),
+        body: JSON.stringify(envelope),
       });
-      const payload = await response.json() as { token?: string; error?: string };
-      if (!response.ok || !payload.token) throw new Error(payload.error || "Pairing failed. Generate a new QR code on the PC.");
-      const saved = { baseUrl, token: payload.token };
+      const encrypted = await response.json() as Envelope | { error?: string };
+      if (!response.ok) throw new Error("Pairing failed. Generate a new QR code on the PC.");
+      const payload = decryptPayload<{ token: string }>(key, encrypted as Envelope);
+      if (!payload.token) throw new Error("The desktop returned an invalid pairing response.");
+      const saved = { baseUrl, token: payload.token, key: keyText };
       await SecureStore.setItemAsync(STORAGE_KEY, JSON.stringify(saved));
       setConnection(saved);
       setScanning(false);
@@ -78,14 +97,8 @@ export default function ConnectScreen() {
   };
 
   const command = async (action: string) => {
-    if (!connection) return;
     try {
-      const response = await fetch(`${connection.baseUrl}/api/control`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${connection.token}` },
-        body: JSON.stringify({ action }),
-      });
-      if (!response.ok) throw new Error("Command failed");
+      await sendEncrypted("/api/control", { action });
       await refreshStatus();
     } catch {
       setError("Command could not reach the desktop.");
@@ -94,12 +107,7 @@ export default function ConnectScreen() {
 
   const disconnect = async () => {
     if (connection) {
-      try {
-        await fetch(`${connection.baseUrl}/api/revoke`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${connection.token}` },
-        });
-      } catch { /* The desktop may already be offline. */ }
+      try { await sendEncrypted("/api/revoke", {}); } catch { /* Desktop may be offline. */ }
     }
     await SecureStore.deleteItemAsync(STORAGE_KEY);
     setConnection(null);
@@ -116,14 +124,9 @@ export default function ConnectScreen() {
     <ScrollView style={s.page} contentContainerStyle={s.content}>
       <Text style={s.title}>Connect to PC</Text>
       <Text style={s.subtitle}>Pair with Playit on Windows to control playback from your phone.</Text>
-
       {connection ? (
         <View style={s.card}>
-          <View style={s.statusRow}>
-            <View style={s.dot} />
-            <Text style={s.cardTitle}>Paired desktop</Text>
-            <Text style={s.connected}>SAVED</Text>
-          </View>
+          <View style={s.statusRow}><View style={s.dot} /><Text style={s.cardTitle}>Paired desktop</Text><Text style={s.connected}>SAVED</Text></View>
           <Text style={s.track}>{desktop?.title || "No media currently playing"}</Text>
           <Text style={s.muted}>{desktop?.playing ? "Playing" : "Paused"} · {formatTime(desktop?.positionMs)} / {formatTime(desktop?.durationMs)}</Text>
           <View style={s.controls}>
@@ -143,60 +146,43 @@ export default function ConnectScreen() {
               {permission?.granted ? (
                 <CameraView style={StyleSheet.absoluteFill} facing="back" barcodeScannerSettings={{ barcodeTypes: ["qr"] }} onBarcodeScanned={({ data }) => void pairFromQr(data)} />
               ) : (
-                <View style={s.permission}>
-                  <Text style={s.muted}>Camera permission is needed to scan the QR code.</Text>
-                  <Pressable style={s.primaryButton} onPress={() => void requestPermission()}><Text style={s.buttonText}>Allow camera</Text></Pressable>
-                </View>
+                <View style={s.permission}><Text style={s.muted}>Camera permission is needed to scan the QR code.</Text><Pressable style={s.primaryButton} onPress={() => void requestPermission()}><Text style={s.buttonText}>Allow camera</Text></Pressable></View>
               )}
               {busy && <View style={s.scanBusy}><ActivityIndicator color={colors.accent} /><Text style={s.buttonText}>Pairing…</Text></View>}
             </View>
           ) : (
-            <Pressable style={s.primaryButton} onPress={async () => {
-              if (!permission?.granted) await requestPermission();
-              setScanning(true);
-            }}>
+            <Pressable style={s.primaryButton} onPress={async () => { if (!permission?.granted) await requestPermission(); setScanning(true); }}>
               <Text style={s.buttonText}>Scan desktop QR code</Text>
             </Pressable>
           )}
           {scanning && <Pressable style={s.outlineButton} onPress={() => setScanning(false)}><Text style={s.buttonText}>Cancel scan</Text></Pressable>}
         </View>
       )}
-
       {!!error && <Text style={s.error}>{error}</Text>}
       <View style={s.notice}>
-        <Text style={s.noticeTitle}>Network safety</Text>
-        <Text style={s.muted}>Use only on a trusted private Wi-Fi network. This initial LAN connection uses HTTP; other devices on the same network may be able to observe traffic. Avoid public Wi-Fi.</Text>
+        <Text style={s.noticeTitle}>Encrypted local connection</Text>
+        <Text style={s.muted}>Commands and playback details are protected with AES-256-GCM using a random key transferred by the desktop QR code. The LAN address and traffic timing remain visible. Use a trusted private Wi-Fi network and never forward the desktop port to the internet.</Text>
       </View>
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 24, paddingTop: 42, paddingBottom: 48 },
-  title: { color: colors.text, fontSize: 28, fontWeight: "800" },
-  subtitle: { color: colors.muted, marginTop: 8, lineHeight: 22 },
+  page: { flex: 1, backgroundColor: colors.background }, content: { padding: 24, paddingTop: 42, paddingBottom: 48 },
+  title: { color: colors.text, fontSize: 28, fontWeight: "800" }, subtitle: { color: colors.muted, marginTop: 8, lineHeight: 22 },
   card: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 18, padding: 20, marginTop: 24 },
-  cardTitle: { color: colors.text, fontSize: 18, fontWeight: "700", flex: 1 },
-  muted: { color: colors.muted, lineHeight: 21, marginTop: 8 },
-  statusRow: { flexDirection: "row", alignItems: "center", gap: 9 },
-  dot: { width: 9, height: 9, borderRadius: 6, backgroundColor: colors.accent },
-  connected: { color: colors.accent, fontSize: 11, fontWeight: "800" },
-  track: { color: colors.text, fontSize: 20, fontWeight: "700", marginTop: 24 },
+  cardTitle: { color: colors.text, fontSize: 18, fontWeight: "700", flex: 1 }, muted: { color: colors.muted, lineHeight: 21, marginTop: 8 },
+  statusRow: { flexDirection: "row", alignItems: "center", gap: 9 }, dot: { width: 9, height: 9, borderRadius: 6, backgroundColor: colors.accent },
+  connected: { color: colors.accent, fontSize: 11, fontWeight: "800" }, track: { color: colors.text, fontSize: 20, fontWeight: "700", marginTop: 24 },
   controls: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 24, marginVertical: 24 },
   control: { width: 52, height: 52, alignItems: "center", justifyContent: "center", borderRadius: 26, backgroundColor: colors.surfaceRaised },
-  controlText: { color: colors.text, fontSize: 20 },
-  playButton: { width: 66, height: 66, borderRadius: 33, alignItems: "center", justifyContent: "center", backgroundColor: colors.accent },
-  playText: { color: "#090B10", fontSize: 24, fontWeight: "900" },
-  primaryButton: { backgroundColor: colors.accent, borderRadius: 12, padding: 15, alignItems: "center", marginTop: 22 },
+  controlText: { color: colors.text, fontSize: 20 }, playButton: { width: 66, height: 66, borderRadius: 33, alignItems: "center", justifyContent: "center", backgroundColor: colors.accent },
+  playText: { color: "#090B10", fontSize: 24, fontWeight: "900" }, primaryButton: { backgroundColor: colors.accent, borderRadius: 12, padding: 15, alignItems: "center", marginTop: 22 },
   outlineButton: { borderColor: colors.border, borderWidth: 1, borderRadius: 12, padding: 13, alignItems: "center", marginTop: 12 },
-  buttonText: { color: colors.text, fontWeight: "700" },
-  dangerText: { color: colors.danger, fontWeight: "700" },
-  disconnect: { alignItems: "center", padding: 14, marginTop: 10 },
+  buttonText: { color: colors.text, fontWeight: "700" }, dangerText: { color: colors.danger, fontWeight: "700" }, disconnect: { alignItems: "center", padding: 14, marginTop: 10 },
   cameraFrame: { height: 280, overflow: "hidden", borderRadius: 14, marginTop: 18, backgroundColor: "#000" },
   permission: { flex: 1, alignItems: "center", justifyContent: "center", padding: 18 },
   scanBusy: { ...StyleSheet.absoluteFillObject, backgroundColor: "#0009", alignItems: "center", justifyContent: "center", gap: 12 },
-  notice: { backgroundColor: colors.surfaceRaised, borderRadius: 14, padding: 16, marginTop: 18 },
-  noticeTitle: { color: colors.text, fontWeight: "700" },
+  notice: { backgroundColor: colors.surfaceRaised, borderRadius: 14, padding: 16, marginTop: 18 }, noticeTitle: { color: colors.text, fontWeight: "700" },
   error: { color: colors.danger, marginTop: 14, lineHeight: 20 },
 });
