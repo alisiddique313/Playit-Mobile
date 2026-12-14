@@ -38,6 +38,14 @@ Native playback requires a development build after native dependencies or config
 2. Android media permissions, scanning, and local database. (Source complete; user device tested)
 3. Local audio/video playback. (Source added; device testing pending)
 4. Playlists and advanced queue controls.
-5. Secure Windows desktop pairing and remote controls.
+5. Secure Windows desktop pairing and remote controls. (LAN prototype added; security/build validation pending)
 6. Desktop-assisted media conversion.
 7. Android release build and QA.
+
+
+## Windows companion pairing
+- Scan the temporary QR shown in Playit Windows while both devices are on the same trusted Wi-Fi.
+- The QR contains a random 256-bit key. Pairing and all subsequent commands/status payloads are encrypted with AES-256-GCM.
+- The key and revocable desktop token are stored using Android SecureStore.
+- The LAN IP and traffic timing remain visible; the HTTP endpoint does not authenticate the desktop. Do not use public Wi-Fi or expose the desktop port to the internet.
+- Rebuild the Android native app after pulling because camera, SecureStore, and cryptography dependencies are runtime/native dependencies.
