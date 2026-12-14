@@ -8,6 +8,7 @@ import {
   View
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { colors } from "@/theme";
 import { getSavedMedia, LocalMedia } from "@/database";
 import { scanDeviceMedia } from "@/mediaScanner";
@@ -113,7 +114,15 @@ export default function LibraryScreen() {
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
           renderItem={({ item }) => (
-            <View style={styles.mediaRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Play ${item.filename}`}
+              onPress={() => router.push({
+                pathname: "/player",
+                params: { id: item.id, uri: item.uri, filename: item.filename, mediaType: item.mediaType }
+              })}
+              style={styles.mediaRow}
+            >
               <View style={styles.mediaIcon}>
                 <Ionicons name={item.mediaType === "audio" ? "musical-note" : "videocam"} size={21} color={colors.accent} />
               </View>
@@ -122,7 +131,7 @@ export default function LibraryScreen() {
                 <Text style={styles.meta}>{item.mediaType === "audio" ? "Audio" : "Video"} · {formatDuration(item.duration)}</Text>
               </View>
               <Ionicons name="play-circle-outline" size={25} color={colors.muted} />
-            </View>
+            </Pressable>
           )}
         />
       )}
