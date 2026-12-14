@@ -38,6 +38,15 @@ Native playback requires a development build after native dependencies or config
 2. Android media permissions, scanning, and local database. (Source complete; user device tested)
 3. Local audio/video playback. (Source added; device testing pending)
 4. Playlists and advanced queue controls.
-5. Secure Windows desktop pairing and remote controls.
+5. Secure Windows desktop pairing and remote controls. (LAN prototype added; security/build validation pending)
 6. Desktop-assisted media conversion.
 7. Android release build and QA.
+
+
+## Windows companion pairing prototype
+- Scan the one-time QR code shown in Playit Windows while both devices are on the same trusted private Wi-Fi network.
+- Android stores the returned access token using Expo SecureStore.
+- Remote controls include play/pause, previous/next, and stop; playback status refreshes periodically.
+- Disconnect revokes the token on the desktop when reachable.
+- The current transport is local HTTP and is not safe against traffic interception on an untrusted network. Do not expose the desktop port to the internet; TLS with certificate pinning is a required hardening step before public release.
+- Run `npx expo install --check` after pulling, then rebuild the native Android app because camera and secure-store native modules were added.
