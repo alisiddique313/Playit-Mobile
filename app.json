@@ -13,13 +13,14 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Allow Playit to access audio when needed."
+          "microphonePermission": "Allow Playit to access audio when needed.",
+          "enableBackgroundPlayback": true
         }
       ],
       [
         "expo-video",
         {
-          "supportsBackgroundPlayback": true
+          "supportsPictureInPicture": true
         }
       ],
       [
@@ -28,7 +29,10 @@
           "photosPermission": "Playit uses your media library to show your local music and videos.",
           "savePhotosPermission": "Allow Playit to save media when requested.",
           "isAccessMediaLocationEnabled": false,
-          "granularPermissions": ["audio", "video"]
+          "granularPermissions": [
+            "audio",
+            "video"
+          ]
         }
       ]
     ],
