@@ -19,6 +19,7 @@ import {
   setMediaFavorite
 } from "@/database";
 import { scanDeviceMedia } from "@/mediaScanner";
+import { usePlayerStore } from "@/playerStore";
 
 type Filter = "all" | "audio" | "video" | "favorites" | "recent";
 
@@ -111,10 +112,13 @@ export default function LibraryScreen() {
     { value: "recent", label: "Recently played" }
   ];
 
-  const openPlayer = (item: LocalMedia) => router.push({
-    pathname: "/player",
-    params: { id: item.id, uri: item.uri, filename: item.filename, mediaType: item.mediaType, duration: String(item.duration) }
-  });
+  const openPlayer = (item: LocalMedia) => {
+    usePlayerStore.getState().setQueue(visibleItems, item.id);
+    router.push({
+      pathname: "/player",
+      params: { id: item.id, uri: item.uri, filename: item.filename, mediaType: item.mediaType, duration: String(item.duration) }
+    });
+  };
 
   return (
     <View style={styles.page}>
