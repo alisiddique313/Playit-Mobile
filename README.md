@@ -37,7 +37,7 @@ Native playback requires a development build after native dependencies or config
 
 - QR pairing with a random 256-bit secret and AES-256-GCM encrypted requests/responses.
 - Remote play/pause, previous/next, stop, seek forward/backward, and volume adjustment.
-- Desktop-assisted conversion: select an audio/video file on Android, choose an output format and codec, monitor Windows FFmpeg progress, and save the converted result in Playit Mobile private app storage.
+- Desktop-assisted conversion: select an audio/video file on Android, choose an output format and codec, monitor Windows FFmpeg progress, and save the converted result to Android media storage when permission is granted (with a private app copy retained).
 - Initial conversion transfer limits: 36 MB input and output.
 
 ## Build and QA
