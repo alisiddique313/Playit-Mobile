@@ -10,8 +10,27 @@
     "plugins": [
       "expo-router",
       "expo-sqlite",
-      ["expo-audio", { "microphonePermission": "Allow Playit to access audio when needed." }],
-      ["expo-video", { "supportsBackgroundPlayback": true }]
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow Playit to access audio when needed."
+        }
+      ],
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": true
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Playit uses your media library to show your local music and videos.",
+          "savePhotosPermission": "Allow Playit to save media when requested.",
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": ["audio", "video"]
+        }
+      ]
     ],
     "android": {
       "package": "com.alisiddique313.playitmobile",
