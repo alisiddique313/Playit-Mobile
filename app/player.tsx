@@ -7,6 +7,7 @@ import { useEvent } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { colors } from "@/theme";
 import { recordPlayback } from "@/database";
+import { usePlayerStore } from "@/playerStore";
 
 type MediaType = "audio" | "video";
 
@@ -16,7 +17,9 @@ function formatTime(seconds: number) {
   return `${Math.floor(value / 60)}:${String(value % 60).padStart(2, "0")}`;
 }
 
-function AudioPlayerScreen({ uri, filename }: { uri: string; filename: string }) {
+function AudioPlayerScreen({ uri, filename, onNext, onPrevious, canNext, canPrevious }: {
+  uri: string; filename: string; onNext: () => void; onPrevious: () => void; canNext: boolean; canPrevious: boolean;
+}) {
   const player = useAudioPlayer(uri, { updateInterval: 500 });
   const status = useAudioPlayerStatus(player);
 
@@ -52,13 +55,26 @@ function AudioPlayerScreen({ uri, filename }: { uri: string; filename: string })
         </Pressable>
         <Pressable onPress={() => seek(10)} style={styles.sideControl}><Ionicons name="play-forward" size={25} color={colors.text} /></Pressable>
       </View>
+      <View style={styles.queueControls}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Previous track" disabled={!canPrevious} onPress={onPrevious} style={styles.queueButton}>
+          <Ionicons name="play-skip-back" size={19} color={canPrevious ? colors.text : colors.muted} />
+          <Text style={styles.queueText}>Previous</Text>
+        </Pressable>
+        <Text style={styles.queueLabel}>PLAY QUEUE</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Next track" disabled={!canNext} onPress={onNext} style={styles.queueButton}>
+          <Text style={styles.queueText}>Next</Text>
+          <Ionicons name="play-skip-forward" size={19} color={canNext ? colors.text : colors.muted} />
+        </Pressable>
+      </View>
       {!status.isLoaded ? <ActivityIndicator color={colors.accent} style={{ marginTop: 18 }} /> : null}
       {status.error ? <Text style={styles.error}>{status.error}</Text> : null}
     </View>
   );
 }
 
-function VideoPlayerScreen({ uri, filename }: { uri: string; filename: string }) {
+function VideoPlayerScreen({ uri, filename, onNext, onPrevious, canNext, canPrevious }: {
+  uri: string; filename: string; onNext: () => void; onPrevious: () => void; canNext: boolean; canPrevious: boolean;
+}) {
   const player = useVideoPlayer({ uri }, (instance) => {
     instance.timeUpdateEventInterval = 0.5;
   });
@@ -97,6 +113,17 @@ function VideoPlayerScreen({ uri, filename }: { uri: string; filename: string })
         </Pressable>
         <Pressable onPress={() => seek(10)} style={styles.sideControl}><Ionicons name="play-forward" size={25} color={colors.text} /></Pressable>
       </View>
+      <View style={styles.queueControls}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Previous video" disabled={!canPrevious} onPress={onPrevious} style={styles.queueButton}>
+          <Ionicons name="play-skip-back" size={19} color={canPrevious ? colors.text : colors.muted} />
+          <Text style={styles.queueText}>Previous</Text>
+        </Pressable>
+        <Text style={styles.queueLabel}>PLAY QUEUE</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Next video" disabled={!canNext} onPress={onNext} style={styles.queueButton}>
+          <Text style={styles.queueText}>Next</Text>
+          <Ionicons name="play-skip-forward" size={19} color={canNext ? colors.text : colors.muted} />
+        </Pressable>
+      </View>
       {status === "error" ? <Text style={styles.error}>{error?.message || "This video could not be played."}</Text> : null}
     </View>
   );
@@ -104,16 +131,26 @@ function VideoPlayerScreen({ uri, filename }: { uri: string; filename: string })
 
 export default function PlayerScreen() {
   const params = useLocalSearchParams<{ id?: string; uri?: string; filename?: string; mediaType?: string; duration?: string }>();
-  const id = typeof params.id === "string" ? params.id : "";
-  const uri = typeof params.uri === "string" ? params.uri : "";
-  const filename = typeof params.filename === "string" ? params.filename : "Unknown media";
-  const mediaType: MediaType = params.mediaType === "video" ? "video" : "audio";
-  const duration = Number(params.duration) || 0;
+  const queue = usePlayerStore((state) => state.queue);
+  const currentIndex = usePlayerStore((state) => state.currentIndex);
+  const next = usePlayerStore((state) => state.next);
+  const previous = usePlayerStore((state) => state.previous);
+  const clearQueue = usePlayerStore((state) => state.clearQueue);
+  const queuedItem = queue.length > 0 ? queue[currentIndex] : null;
+  const id = queuedItem?.id ?? (typeof params.id === "string" ? params.id : "");
+  const uri = queuedItem?.uri ?? (typeof params.uri === "string" ? params.uri : "");
+  const filename = queuedItem?.filename ?? (typeof params.filename === "string" ? params.filename : "Unknown media");
+  const mediaType: MediaType = queuedItem?.mediaType ?? (params.mediaType === "video" ? "video" : "audio");
+  const duration = queuedItem?.duration ?? (Number(params.duration) || 0);
+  const canPrevious = queue.length > 0 && currentIndex > 0;
+  const canNext = queue.length > 0 && currentIndex < queue.length - 1;
 
   useEffect(() => {
     if (!id || !uri) return;
     void recordPlayback({ id, uri, filename, mediaType, duration, modifiedAt: 0 }).catch(() => undefined);
   }, [id, uri, filename, mediaType, duration]);
+
+  useEffect(() => () => clearQueue(), [clearQueue]);
 
   return (
     <View style={styles.page}>
@@ -127,9 +164,9 @@ export default function PlayerScreen() {
       {!uri ? (
         <View style={styles.content}><Text style={styles.error}>Media file URI is missing. Return to your library and select a file again.</Text></View>
       ) : mediaType === "video" ? (
-        <VideoPlayerScreen uri={uri} filename={filename} />
+        <VideoPlayerScreen key={id} uri={uri} filename={filename} onNext={next} onPrevious={previous} canNext={canNext} canPrevious={canPrevious} />
       ) : (
-        <AudioPlayerScreen uri={uri} filename={filename} />
+        <AudioPlayerScreen key={id} uri={uri} filename={filename} onNext={next} onPrevious={previous} canNext={canNext} canPrevious={canPrevious} />
       )}
     </View>
   );
@@ -151,6 +188,10 @@ const styles = StyleSheet.create({
   timeRow: { width: "100%", flexDirection: "row", justifyContent: "space-between", marginTop: 9 },
   time: { color: colors.muted, fontSize: 11, fontVariant: ["tabular-nums"] },
   controls: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 34, marginTop: 32 },
+  queueControls: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", width: "100%", marginTop: 28 },
+  queueButton: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 10, paddingHorizontal: 6 },
+  queueText: { color: colors.text, fontSize: 12, fontWeight: "700" },
+  queueLabel: { color: colors.muted, fontSize: 9, fontWeight: "800", letterSpacing: 1.5 },
   sideControl: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   playButton: { width: 68, height: 68, borderRadius: 34, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center" },
   videoContent: { flex: 1, padding: 20, justifyContent: "center" },
