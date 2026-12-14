@@ -7,9 +7,7 @@ export type ScanResult = {
 };
 
 export async function scanDeviceMedia(): Promise<ScanResult> {
-  const permission = await MediaLibrary.requestPermissionsAsync(false, [
-    MediaLibrary.MediaLibraryPermission granularPermissionPlaceholder
-  ]).catch(async () => MediaLibrary.requestPermissionsAsync());
+  const permission = await MediaLibrary.requestPermissionsAsync();
 
   if (!permission.granted) {
     return { items: [], permissionGranted: false };
