@@ -60,14 +60,14 @@ jobs:
         run: |
           node <<'NODE'
           const { execFileSync } = require('node:child_process');
-          const raw = execFileSync('npx', ['expo-modules-autolinking', 'resolve', '--platform', 'android'], { encoding: 'utf8' });
+          const raw = execFileSync('npx', ['expo-modules-autolinking', 'resolve', '--platform', 'android', '--json'], { encoding: 'utf8' });
           const result = JSON.parse(raw);
           const modules = result.modules ?? [];
           console.log('RESOLVED_ANDROID_MODULE_COUNT', modules.length);
           let missing = 0;
           modules.forEach((module, index) => {
             const projects = module.projects ?? [];
-            console.log('EXPO_MODULE', index, module.packageName ?? module.name ?? module.name, 'PROJECTS', projects.length);
+            console.log('EXPO_MODULE', index, module.packageName ?? module.name, 'PROJECTS', projects.length);
             projects.forEach((project, projectIndex) => {
               const publication = project.publication;
               console.log('EXPO_PROJECT', index, projectIndex, JSON.stringify({
