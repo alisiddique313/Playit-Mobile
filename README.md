@@ -43,10 +43,9 @@ Native playback requires a development build after native dependencies or config
 7. Android release build and QA.
 
 
-## Windows companion pairing prototype
-- Scan the one-time QR code shown in Playit Windows while both devices are on the same trusted private Wi-Fi network.
-- Android stores the returned access token using Expo SecureStore.
-- Remote controls include play/pause, previous/next, and stop; playback status refreshes periodically.
-- Disconnect revokes the token on the desktop when reachable.
-- The current transport is local HTTP and is not safe against traffic interception on an untrusted network. Do not expose the desktop port to the internet; TLS with certificate pinning is a required hardening step before public release.
-- Run `npx expo install --check` after pulling, then rebuild the native Android app because camera and secure-store native modules were added.
+## Windows companion pairing
+- Scan the temporary QR shown in Playit Windows while both devices are on the same trusted Wi-Fi.
+- The QR contains a random 256-bit key. Pairing and all subsequent commands/status payloads are encrypted with AES-256-GCM.
+- The key and revocable desktop token are stored using Android SecureStore.
+- The LAN IP and traffic timing remain visible; the HTTP endpoint does not authenticate the desktop. Do not use public Wi-Fi or expose the desktop port to the internet.
+- Rebuild the Android native app after pulling because camera, SecureStore, and cryptography dependencies are runtime/native dependencies.
