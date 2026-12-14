@@ -9,6 +9,8 @@
     "newArchEnabled": true,
     "plugins": [
       "expo-router",
+      ["expo-camera", { "cameraPermission": "Allow Playit to scan the desktop pairing QR code." }],
+      "expo-secure-store",
       "expo-sqlite",
       [
         "expo-audio",
