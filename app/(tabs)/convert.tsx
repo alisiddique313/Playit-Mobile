@@ -145,7 +145,7 @@ export default function ConvertScreen() {
       {job && <View style={s.card}>
         <Text style={s.label}>{job.filename || "Conversion job"}</Text>
         <Text style={s.body}>{job.status.toUpperCase()} · {Math.round((job.progress || 0) * 100)}%</Text>
-        <View style={s.track}><View style={[s.fill, { width: Math.max(0, Math.min(100, (job.progress || 0) * 100)) + "%" }]} /></View>
+        <View style={s.track}><View style={[s.fill, { width: `${Math.max(0, Math.min(100, (job.progress || 0) * 100))}%` as `${number}%` }]} /></View>
         {!!job.message && <Text style={s.note}>{job.message}</Text>}
       </View>}
       {!!message && <Text style={s.message}>{message}</Text>}

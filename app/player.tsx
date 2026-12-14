@@ -67,7 +67,6 @@ function AudioPlayerScreen({ uri, filename, onNext, onPrevious, canNext, canPrev
         </Pressable>
       </View>
       {!status.isLoaded ? <ActivityIndicator color={colors.accent} style={{ marginTop: 18 }} /> : null}
-      {status.error ? <Text style={styles.error}>{status.error}</Text> : null}
     </View>
   );
 }
@@ -79,8 +78,11 @@ function VideoPlayerScreen({ uri, filename, onNext, onPrevious, canNext, canPrev
     instance.timeUpdateEventInterval = 0.5;
   });
   const { isPlaying } = useEvent(player, "playingChange", { isPlaying: player.playing });
-  const { currentTime } = useEvent(player, "timeUpdate", { currentTime: player.currentTime });
-  const { status, error } = useEvent(player, "statusChange", { status: player.status, error: undefined as string | undefined });
+  const timeUpdate = useEvent(player, "timeUpdate");
+  const currentTime = timeUpdate?.currentTime ?? player.currentTime;
+  const statusChange = useEvent(player, "statusChange");
+  const status = statusChange?.status ?? player.status;
+  const error = statusChange?.error;
 
   useEffect(() => {
     player.play();
