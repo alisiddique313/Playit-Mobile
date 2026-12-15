@@ -7,7 +7,7 @@ export type ScanResult = {
 };
 
 export async function scanDeviceMedia(mediaType?: "audio" | "video"): Promise<ScanResult> {
-  const requestedTypes = mediaType ? [mediaType] : ["audio", "video"];
+  const requestedTypes: MediaLibrary.GranularPermission[] = mediaType ? [mediaType] : ["audio", "video"];
   const permission = await MediaLibrary.requestPermissionsAsync(false, requestedTypes);
 
   if (!permission.granted) {
