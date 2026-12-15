@@ -16,18 +16,10 @@
       }
     },
     "production": {
-<<<<<<< Updated upstream
-      "distribution": "store",
-      "android": {
-        "buildType": "app-bundle"
-      }
-    }
-=======
       "autoIncrement": true
     }
   },
   "submit": {
     "production": {}
->>>>>>> Stashed changes
   }
 }
