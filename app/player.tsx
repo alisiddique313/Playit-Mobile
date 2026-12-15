@@ -1,10 +1,12 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { useEvent } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
+import * as ScreenOrientation from "expo-screen-orientation";
+import { StatusBar } from "expo-status-bar";
 import { colors } from "@/theme";
 import { recordPlayback } from "@/database";
 import { usePlayerStore } from "@/playerStore";
@@ -74,6 +76,7 @@ function AudioPlayerScreen({ uri, filename, onNext, onPrevious, canNext, canPrev
 function VideoPlayerScreen({ uri, filename, onNext, onPrevious, canNext, canPrevious }: {
   uri: string; filename: string; onNext: () => void; onPrevious: () => void; canNext: boolean; canPrevious: boolean;
 }) {
+  const [autoRotate, setAutoRotate] = useState(true);
   const player = useVideoPlayer({ uri }, (instance) => {
     instance.timeUpdateEventInterval = 0.5;
   });
@@ -85,48 +88,88 @@ function VideoPlayerScreen({ uri, filename, onNext, onPrevious, canNext, canPrev
   const error = statusChange?.error;
 
   useEffect(() => {
+    void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.ALL_BUT_UPSIDE_DOWN).catch(() => undefined);
     player.play();
-    return () => player.pause();
+    return () => {
+      player.pause();
+      void ScreenOrientation.unlockAsync().catch(() => undefined);
+    };
   }, [player]);
+
+  const toggleRotation = async () => {
+    try {
+      if (autoRotate) {
+        const orientation = await ScreenOrientation.getOrientationAsync();
+        const isLandscape = orientation === ScreenOrientation.Orientation.LANDSCAPE_LEFT
+          || orientation === ScreenOrientation.Orientation.LANDSCAPE_RIGHT;
+        await ScreenOrientation.lockAsync(
+          isLandscape ? ScreenOrientation.OrientationLock.LANDSCAPE : ScreenOrientation.OrientationLock.PORTRAIT_UP
+        );
+        setAutoRotate(false);
+      } else {
+        await ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.ALL_BUT_UPSIDE_DOWN);
+        setAutoRotate(true);
+      }
+    } catch {
+      // Keep the current setting if the device does not allow an orientation change.
+    }
+  };
 
   const seek = (delta: number) => {
     player.currentTime = Math.max(0, Math.min(player.duration || 0, currentTime + delta));
   };
 
   return (
-    <View style={styles.videoContent}>
-      <View style={styles.videoFrame}>
-        <VideoView player={player} style={styles.video} nativeControls={false} contentFit="contain" allowsFullscreen />
+    <View style={styles.videoPage}>
+      <StatusBar hidden />
+      <VideoView player={player} style={styles.videoFullscreen} nativeControls={false} contentFit="contain" />
+      <View style={styles.videoOverlay}>
+        <View style={styles.videoTopBar}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close video player" onPress={() => router.back()} style={styles.videoIconButton}>
+            <Ionicons name="arrow-back" size={23} color="#FFFFFF" />
+          </Pressable>
+          <Text style={styles.videoHeaderTitle} numberOfLines={1}>{filename}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={autoRotate ? "Lock screen rotation" : "Enable automatic rotation"}
+            onPress={() => void toggleRotation()}
+            style={[styles.videoIconButton, !autoRotate && styles.videoIconButtonActive]}
+          >
+            <Ionicons name={autoRotate ? "sync" : "lock-closed"} size={21} color="#FFFFFF" />
+          </Pressable>
+        </View>
+
         {status === "loading" ? <ActivityIndicator color={colors.accent} style={styles.videoLoading} /> : null}
+        {status === "error" ? <Text style={styles.error}>{error?.message || "This video could not be played."}</Text> : null}
+
+        <View style={styles.videoBottomPanel}>
+          <Text style={styles.videoNowPlaying} numberOfLines={1}>NOW PLAYING · {autoRotate ? "AUTO ROTATE" : "ROTATION LOCKED"}</Text>
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressFill, { width: `${player.duration > 0 ? Math.min(100, (currentTime / player.duration) * 100) : 0}%` }]} />
+          </View>
+          <View style={styles.timeRow}>
+            <Text style={styles.time}>{formatTime(currentTime)}</Text>
+            <Text style={styles.time}>{formatTime(player.duration)}</Text>
+          </View>
+          <View style={styles.controls}>
+            <Pressable onPress={() => seek(-10)} style={styles.sideControl}><Ionicons name="play-back" size={27} color="#FFFFFF" /></Pressable>
+            <Pressable onPress={() => isPlaying ? player.pause() : player.play()} style={styles.playButton}>
+              <Ionicons name={isPlaying ? "pause" : "play"} size={30} color={colors.background} />
+            </Pressable>
+            <Pressable onPress={() => seek(10)} style={styles.sideControl}><Ionicons name="play-forward" size={27} color="#FFFFFF" /></Pressable>
+          </View>
+          <View style={styles.queueControls}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Previous video" disabled={!canPrevious} onPress={onPrevious} style={styles.queueButton}>
+              <Ionicons name="play-skip-back" size={19} color={canPrevious ? "#FFFFFF" : colors.muted} />
+              <Text style={styles.videoQueueText}>Previous</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Next video" disabled={!canNext} onPress={onNext} style={styles.queueButton}>
+              <Text style={styles.videoQueueText}>Next</Text>
+              <Ionicons name="play-skip-forward" size={19} color={canNext ? "#FFFFFF" : colors.muted} />
+            </Pressable>
+          </View>
+        </View>
       </View>
-      <Text style={styles.fileType}>NOW PLAYING · VIDEO</Text>
-      <Text style={styles.trackTitle} numberOfLines={2}>{filename}</Text>
-      <View style={styles.progressTrack}>
-        <View style={[styles.progressFill, { width: `${player.duration > 0 ? Math.min(100, (currentTime / player.duration) * 100) : 0}%` }]} />
-      </View>
-      <View style={styles.timeRow}>
-        <Text style={styles.time}>{formatTime(currentTime)}</Text>
-        <Text style={styles.time}>{formatTime(player.duration)}</Text>
-      </View>
-      <View style={styles.controls}>
-        <Pressable onPress={() => seek(-10)} style={styles.sideControl}><Ionicons name="play-back" size={25} color={colors.text} /></Pressable>
-        <Pressable onPress={() => isPlaying ? player.pause() : player.play()} style={styles.playButton}>
-          <Ionicons name={isPlaying ? "pause" : "play"} size={30} color={colors.background} />
-        </Pressable>
-        <Pressable onPress={() => seek(10)} style={styles.sideControl}><Ionicons name="play-forward" size={25} color={colors.text} /></Pressable>
-      </View>
-      <View style={styles.queueControls}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Previous video" disabled={!canPrevious} onPress={onPrevious} style={styles.queueButton}>
-          <Ionicons name="play-skip-back" size={19} color={canPrevious ? colors.text : colors.muted} />
-          <Text style={styles.queueText}>Previous</Text>
-        </Pressable>
-        <Text style={styles.queueLabel}>PLAY QUEUE</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Next video" disabled={!canNext} onPress={onNext} style={styles.queueButton}>
-          <Text style={styles.queueText}>Next</Text>
-          <Ionicons name="play-skip-forward" size={19} color={canNext ? colors.text : colors.muted} />
-        </Pressable>
-      </View>
-      {status === "error" ? <Text style={styles.error}>{error?.message || "This video could not be played."}</Text> : null}
     </View>
   );
 }
@@ -154,6 +197,14 @@ export default function PlayerScreen() {
 
   useEffect(() => () => clearQueue(), [clearQueue]);
 
+  if (!uri) {
+    return <View style={styles.page}><View style={styles.content}><Text style={styles.error}>Media file URI is missing. Return to your library and select a file again.</Text></View></View>;
+  }
+
+  if (mediaType === "video") {
+    return <VideoPlayerScreen key={id} uri={uri} filename={filename} onNext={next} onPrevious={previous} canNext={canNext} canPrevious={canPrevious} />;
+  }
+
   return (
     <View style={styles.page}>
       <View style={styles.header}>
@@ -163,13 +214,7 @@ export default function PlayerScreen() {
         <Text style={styles.headerTitle}>PLAYIT PLAYER</Text>
         <View style={styles.headerSpacer} />
       </View>
-      {!uri ? (
-        <View style={styles.content}><Text style={styles.error}>Media file URI is missing. Return to your library and select a file again.</Text></View>
-      ) : mediaType === "video" ? (
-        <VideoPlayerScreen key={id} uri={uri} filename={filename} onNext={next} onPrevious={previous} canNext={canNext} canPrevious={canPrevious} />
-      ) : (
-        <AudioPlayerScreen key={id} uri={uri} filename={filename} onNext={next} onPrevious={previous} canNext={canNext} canPrevious={canPrevious} />
-      )}
+      <AudioPlayerScreen key={id} uri={uri} filename={filename} onNext={next} onPrevious={previous} canNext={canNext} canPrevious={canPrevious} />
     </View>
   );
 }
@@ -190,15 +235,22 @@ const styles = StyleSheet.create({
   timeRow: { width: "100%", flexDirection: "row", justifyContent: "space-between", marginTop: 9 },
   time: { color: colors.muted, fontSize: 11, fontVariant: ["tabular-nums"] },
   controls: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 34, marginTop: 32 },
-  queueControls: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", width: "100%", marginTop: 28 },
+  queueControls: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", width: "100%", marginTop: 22 },
   queueButton: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 10, paddingHorizontal: 6 },
   queueText: { color: colors.text, fontSize: 12, fontWeight: "700" },
   queueLabel: { color: colors.muted, fontSize: 9, fontWeight: "800", letterSpacing: 1.5 },
   sideControl: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   playButton: { width: 68, height: 68, borderRadius: 34, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center" },
-  videoContent: { flex: 1, padding: 20, justifyContent: "center" },
-  videoFrame: { width: "100%", aspectRatio: 16 / 9, backgroundColor: "#000", borderRadius: 16, overflow: "hidden", justifyContent: "center" },
-  video: { width: "100%", height: "100%" },
-  videoLoading: { position: "absolute", alignSelf: "center" },
-  error: { color: colors.danger, textAlign: "center", lineHeight: 21, marginTop: 15 },
+  videoPage: { flex: 1, backgroundColor: "#000" },
+  videoFullscreen: { ...StyleSheet.absoluteFillObject },
+  videoOverlay: { flex: 1, justifyContent: "space-between", paddingTop: 14, paddingBottom: 22, paddingHorizontal: 20 },
+  videoTopBar: { flexDirection: "row", alignItems: "center", gap: 12 },
+  videoIconButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
+  videoIconButtonActive: { backgroundColor: colors.accent },
+  videoHeaderTitle: { flex: 1, color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
+  videoBottomPanel: { backgroundColor: "rgba(0,0,0,0.58)", borderRadius: 18, padding: 16 },
+  videoNowPlaying: { color: colors.accent, fontSize: 10, fontWeight: "800", letterSpacing: 1.4 },
+  videoQueueText: { color: "#FFFFFF", fontSize: 12, fontWeight: "700" },
+  videoLoading: { position: "absolute", alignSelf: "center", top: "48%" },
+  error: { color: colors.danger, textAlign: "center", lineHeight: 21, marginTop: 15 }
 });
