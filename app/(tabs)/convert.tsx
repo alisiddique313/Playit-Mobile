@@ -119,7 +119,7 @@ export default function ConvertScreen() {
   const codecs = ["H.264", "H.265", "VP9", "AV1"];
   return (
     <ScrollView style={s.page} contentContainerStyle={s.content}>
-      <Text style={s.title}>Desktop Converter</Text>
+      <Text style={s.title}>Effects Studio</Text>
       <Text style={s.body}>Choose media on your phone. Your paired Windows PC performs the FFmpeg conversion and sends the result back over the encrypted local connection.</Text>
       <View style={s.card}>
         <Text style={s.label}>Output format</Text>
