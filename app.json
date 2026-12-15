@@ -1,18 +1,22 @@
 {
   "expo": {
-    "name": "Playit Mobile",
+    "name": "PLAYit",
     "slug": "playit-mobile",
     "scheme": "playit",
     "version": "0.1.0",
     "orientation": "default",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#090B10",
+      "resizeMode": "contain"
+    },
     "plugins": [
       "expo-router",
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow Playit to scan the desktop pairing QR code."
+          "cameraPermission": "Allow PLAYit to scan the desktop pairing QR code."
         }
       ],
       "expo-secure-store",
@@ -20,7 +24,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Allow Playit to access audio when needed.",
+          "microphonePermission": "Allow PLAYit to access audio when needed.",
           "enableBackgroundPlayback": true
         }
       ],
@@ -34,13 +38,10 @@
       [
         "expo-media-library",
         {
-          "photosPermission": "Playit uses your media library to show your local music and videos.",
-          "savePhotosPermission": "Allow Playit to save media when requested.",
+          "photosPermission": "PLAYit uses your media library to show your local music and videos.",
+          "savePhotosPermission": "Allow PLAYit to save media when requested.",
           "isAccessMediaLocationEnabled": false,
-          "granularPermissions": [
-            "audio",
-            "video"
-          ]
+          "granularPermissions": ["audio", "video"]
         }
       ]
     ],
