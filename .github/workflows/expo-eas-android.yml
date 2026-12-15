@@ -1,4 +1,3 @@
-
 name: Expo EAS Android APK
 
 on:
@@ -33,7 +32,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+
+      - name: Sync npm lockfile
+        run: npm install --package-lock-only --ignore-scripts
 
       - name: Install project dependencies
         run: npm ci
