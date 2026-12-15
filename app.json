@@ -53,7 +53,7 @@
       "usesCleartextTraffic": true,
       "adaptiveIcon": {
         "backgroundColor": "#090B10",
-        "foregroundImage": "./assets/playit-icon.svg"
+        "foregroundImage": "./assets/playit-icon.png"
       },
       "permissions": [
         "android.permission.CAMERA",
@@ -73,6 +73,6 @@
       }
     },
     "owner": "siddique313s-team",
-    "icon": "./assets/playit-icon.svg"
+    "icon": "./assets/playit-icon.png"
   }
 }
