@@ -52,10 +52,14 @@ async function getDatabase() {
 
 const mediaColumns = "id, uri, filename, media_type AS mediaType, duration, modified_at AS modifiedAt";
 
-export async function replaceMediaLibrary(items: LocalMedia[]) {
+export async function replaceMediaLibrary(items: LocalMedia[], mediaType?: "audio" | "video") {
   const db = await getDatabase();
   await db.withTransactionAsync(async () => {
-    await db.runAsync("DELETE FROM media");
+    if (mediaType) {
+      await db.runAsync("DELETE FROM media WHERE media_type = ?", mediaType);
+    } else {
+      await db.runAsync("DELETE FROM media");
+    }
     for (const item of items) {
       await db.runAsync(
         "INSERT OR REPLACE INTO media (id, uri, filename, media_type, duration, modified_at) VALUES (?, ?, ?, ?, ?, ?)",

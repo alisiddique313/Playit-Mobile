@@ -6,8 +6,9 @@ export type ScanResult = {
   permissionGranted: boolean;
 };
 
-export async function scanDeviceMedia(): Promise<ScanResult> {
-  const permission = await MediaLibrary.requestPermissionsAsync(false, ["audio", "video"]);
+export async function scanDeviceMedia(mediaType?: "audio" | "video"): Promise<ScanResult> {
+  const requestedTypes: MediaLibrary.GranularPermission[] = mediaType ? [mediaType] : ["audio", "video"];
+  const permission = await MediaLibrary.requestPermissionsAsync(false, requestedTypes);
 
   if (!permission.granted) {
     return { items: [], permissionGranted: false };
@@ -21,7 +22,9 @@ export async function scanDeviceMedia(): Promise<ScanResult> {
     const page = await MediaLibrary.getAssetsAsync({
       first: 100,
       after,
-      mediaType: [MediaLibrary.MediaType.audio, MediaLibrary.MediaType.video],
+      mediaType: mediaType
+        ? [mediaType === "video" ? MediaLibrary.MediaType.video : MediaLibrary.MediaType.audio]
+        : [MediaLibrary.MediaType.audio, MediaLibrary.MediaType.video],
       sortBy: [MediaLibrary.SortBy.creationTime]
     });
 
@@ -42,6 +45,6 @@ export async function scanDeviceMedia(): Promise<ScanResult> {
     if (!after) hasNextPage = false;
   }
 
-  await replaceMediaLibrary(collected);
+  await replaceMediaLibrary(collected, mediaType);
   return { items: collected, permissionGranted: true };
 }

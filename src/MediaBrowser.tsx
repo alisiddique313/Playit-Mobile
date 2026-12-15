@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import * as MediaLibrary from "expo-media-library";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { colors } from "@/theme";
@@ -53,6 +54,9 @@ export default function MediaBrowser({ mediaType, title, subtitle }: Props) {
   const [grid, setGrid] = useState(true);
   const [filter, setFilter] = useState<"all" | "favorites" | "recent">("all");
   const [error, setError] = useState("");
+  const [permissionModalVisible, setPermissionModalVisible] = useState(false);
+  const [permissionCanAskAgain, setPermissionCanAskAgain] = useState(true);
+  const [permissionChecking, setPermissionChecking] = useState(mediaType === "video");
 
   const load = useCallback(async () => {
     try {
@@ -67,13 +71,51 @@ export default function MediaBrowser({ mediaType, title, subtitle }: Props) {
     }
   }, []);
 
-  useFocusEffect(useCallback(() => { void load(); }, [load]));
+  useFocusEffect(useCallback(() => {
+    let active = true;
+
+    const prepareScreen = async () => {
+      if (mediaType !== "video") {
+        await load();
+        return;
+      }
+
+      setPermissionChecking(true);
+      setLoading(true);
+      try {
+        const permission = await MediaLibrary.getPermissionsAsync(false, ["video"]);
+        if (!active) return;
+        setPermissionCanAskAgain(permission.canAskAgain);
+        if (!permission.granted) {
+          setItems([]);
+          setPermissionModalVisible(true);
+          setLoading(false);
+          return;
+        }
+
+        setPermissionModalVisible(false);
+        const result = await scanDeviceMedia("video");
+        if (!active) return;
+        if (result.permissionGranted) await load();
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : "Could not check video permission.");
+      } finally {
+        if (active) {
+          setPermissionChecking(false);
+          setLoading(false);
+        }
+      }
+    };
+
+    void prepareScreen();
+    return () => { active = false; };
+  }, [load, mediaType]));
 
   const scan = async () => {
     setScanning(true);
     setError("");
     try {
-      const result = await scanDeviceMedia();
+      const result = await scanDeviceMedia(mediaType);
       if (!result.permissionGranted) setError("Allow audio and video access to scan this device.");
       else { setItems(result.items); await load(); }
     } catch (e) {
@@ -93,6 +135,30 @@ export default function MediaBrowser({ mediaType, title, subtitle }: Props) {
   const open = (item: LocalMedia) => {
     usePlayerStore.getState().setQueue(visible, item.id);
     router.push({ pathname: "/player", params: { id: item.id, uri: item.uri, filename: item.filename, mediaType: item.mediaType, duration: String(item.duration) } });
+  };
+
+  const requestVideoPermission = async () => {
+    try {
+      if (!permissionCanAskAgain) {
+        await Linking.openSettings();
+        return;
+      }
+      const permission = await MediaLibrary.requestPermissionsAsync(false, ["video"]);
+      setPermissionCanAskAgain(permission.canAskAgain);
+      if (!permission.granted) {
+        setPermissionModalVisible(true);
+        return;
+      }
+      setPermissionModalVisible(false);
+      setLoading(true);
+      const result = await scanDeviceMedia("video");
+      if (result.permissionGranted) await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not request video permission.");
+    } finally {
+      setPermissionChecking(false);
+      setLoading(false);
+    }
   };
 
   const toggleFavorite = async (item: LocalMedia) => {
@@ -163,11 +229,43 @@ export default function MediaBrowser({ mediaType, title, subtitle }: Props) {
         />}
       <Text style={styles.footer}>YOUR MEDIA. YOUR WORLD. <Text style={styles.footerAccent}>PLAYit.</Text></Text>
     </ScrollView>
+
+    {mediaType === "video" ? (
+      <Modal
+        animationType="fade"
+        transparent
+        visible={permissionModalVisible}
+        onRequestClose={() => setPermissionModalVisible(true)}
+      >
+        <View style={styles.permissionBackdrop}>
+          <View style={styles.permissionCard}>
+            <View style={styles.permissionIcon}>
+              <Ionicons name="videocam" size={30} color={colors.accent} />
+            </View>
+            <Text style={styles.permissionTitle}>Allow video access</Text>
+            <Text style={styles.permissionDescription}>
+              PLAYit needs access to videos on your device to show them in this tab. Your videos stay on your phone.
+            </Text>
+            <Pressable onPress={() => void requestVideoPermission()} style={styles.permissionButton}>
+              <Text style={styles.permissionButtonText}>{permissionCanAskAgain ? "Allow access" : "Open settings"}</Text>
+            </Pressable>
+            {permissionChecking ? <ActivityIndicator color={colors.accent} style={{ marginTop: 14 }} /> : null}
+          </View>
+        </View>
+      </Modal>
+    ) : null}
   </View>;
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.background },
+  permissionBackdrop: { flex: 1, backgroundColor: "#000B", justifyContent: "center", alignItems: "center", padding: 24 },
+  permissionCard: { width: "100%", maxWidth: 360, backgroundColor: colors.surface, borderRadius: 24, borderWidth: 1, borderColor: colors.border, padding: 24, alignItems: "center" },
+  permissionIcon: { width: 66, height: 66, borderRadius: 22, backgroundColor: colors.surfaceRaised, alignItems: "center", justifyContent: "center", marginBottom: 18 },
+  permissionTitle: { color: colors.text, fontSize: 21, fontWeight: "900" },
+  permissionDescription: { color: colors.muted, fontSize: 13, lineHeight: 20, textAlign: "center", marginTop: 10 },
+  permissionButton: { width: "100%", backgroundColor: colors.accent, borderRadius: 13, paddingVertical: 14, alignItems: "center", marginTop: 22 },
+  permissionButtonText: { color: colors.background, fontSize: 13, fontWeight: "900" },
   content: { paddingHorizontal: 20, paddingTop: 48, paddingBottom: 36 },
   topline: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 30 },
   brand: { flexDirection: "row", alignItems: "center", gap: 9 },
