@@ -4,6 +4,12 @@
     "slug": "playit-mobile",
     "scheme": "playit",
     "version": "0.1.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/243d5130-b645-40f5-aefe-83678af24371"
+    },
     "orientation": "default",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
