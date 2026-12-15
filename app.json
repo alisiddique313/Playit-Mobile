@@ -41,7 +41,10 @@
           "photosPermission": "PLAYit uses your media library to show your local music and videos.",
           "savePhotosPermission": "Allow PLAYit to save media when requested.",
           "isAccessMediaLocationEnabled": false,
-          "granularPermissions": ["audio", "video"]
+          "granularPermissions": [
+            "audio",
+            "video"
+          ]
         }
       ]
     ],
@@ -49,7 +52,8 @@
       "package": "com.alisiddique313.playitmobile",
       "usesCleartextTraffic": true,
       "adaptiveIcon": {
-        "backgroundColor": "#090B10"
+        "backgroundColor": "#090B10",
+        "foregroundImage": "./assets/playit-icon.svg"
       },
       "permissions": [
         "android.permission.CAMERA",
@@ -68,6 +72,7 @@
         "projectId": "243d5130-b645-40f5-aefe-83678af24371"
       }
     },
-    "owner": "siddique313s-team"
+    "owner": "siddique313s-team",
+    "icon": "./assets/playit-icon.svg"
   }
 }
