@@ -45,6 +45,6 @@ export async function scanDeviceMedia(mediaType?: "audio" | "video"): Promise<Sc
     if (!after) hasNextPage = false;
   }
 
-  await replaceMediaLibrary(collected);
+  await replaceMediaLibrary(collected, mediaType);
   return { items: collected, permissionGranted: true };
 }
