@@ -203,7 +203,9 @@ export default function PlayerScreen() {
   // Always return to the correct library tab. router.back() can pop the
   // root player route and close the app when the player was opened directly.
   const returnToLibrary = useCallback(() => {
-    router.replace(mediaType === "video" ? "/(tabs)/index" : "/(tabs)/music");
+    // Replace the player route with the tab navigator root. This clears the
+    // player from the Android back stack instead of returning to the app root.
+    router.replace(mediaType === "video" ? "/(tabs)" : "/(tabs)/music");
   }, [mediaType]);
   const canPrevious = queue.length > 0 && currentIndex > 0;
   const canNext = queue.length > 0 && currentIndex < queue.length - 1;
