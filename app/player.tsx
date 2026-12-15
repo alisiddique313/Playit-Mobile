@@ -200,9 +200,10 @@ export default function PlayerScreen() {
   const filename = queuedItem?.filename ?? (typeof params.filename === "string" ? params.filename : "Unknown media");
   const mediaType: MediaType = queuedItem?.mediaType ?? (params.mediaType === "video" ? "video" : "audio");
   const duration = queuedItem?.duration ?? (Number(params.duration) || 0);
+  // Always return to the correct library tab. router.back() can pop the
+  // root player route and close the app when the player was opened directly.
   const returnToLibrary = useCallback(() => {
-    if (router.canGoBack()) router.back();
-    else router.replace(mediaType === "video" ? "/(tabs)/index" : "/(tabs)/music");
+    router.replace(mediaType === "video" ? "/(tabs)/index" : "/(tabs)/music");
   }, [mediaType]);
   const canPrevious = queue.length > 0 && currentIndex > 0;
   const canNext = queue.length > 0 && currentIndex < queue.length - 1;
