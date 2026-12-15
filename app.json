@@ -4,6 +4,9 @@
     "slug": "playit-mobile",
     "scheme": "playit",
     "version": "0.1.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "orientation": "default",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
