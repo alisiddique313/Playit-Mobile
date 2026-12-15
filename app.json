@@ -9,7 +9,12 @@
     "newArchEnabled": true,
     "plugins": [
       "expo-router",
-      ["expo-camera", { "cameraPermission": "Allow Playit to scan the desktop pairing QR code." }],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Playit to scan the desktop pairing QR code."
+        }
+      ],
       "expo-secure-store",
       "expo-sqlite",
       [
@@ -44,7 +49,24 @@
       "usesCleartextTraffic": true,
       "adaptiveIcon": {
         "backgroundColor": "#090B10"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.READ_MEDIA_VIDEO"
+      ]
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "243d5130-b645-40f5-aefe-83678af24371"
       }
-    }
+    },
+    "owner": "siddique313s-team"
   }
 }
