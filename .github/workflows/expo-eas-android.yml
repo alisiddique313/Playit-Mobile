@@ -21,6 +21,7 @@ on:
 jobs:
   build:
     name: Build installable Android APK
+    environment: production
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
