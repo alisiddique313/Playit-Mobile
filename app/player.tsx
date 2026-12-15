@@ -88,7 +88,7 @@ function VideoPlayerScreen({ uri, filename, onNext, onPrevious, canNext, canPrev
   const error = statusChange?.error;
 
   useEffect(() => {
-    void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.ALL_BUT_UPSIDE_DOWN).catch(() => undefined);
+    void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.ALL).catch(() => undefined);
     player.play();
     return () => {
       player.pause();
@@ -107,7 +107,7 @@ function VideoPlayerScreen({ uri, filename, onNext, onPrevious, canNext, canPrev
         );
         setAutoRotate(false);
       } else {
-        await ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.ALL_BUT_UPSIDE_DOWN);
+        await ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.ALL);
         setAutoRotate(true);
       }
     } catch {
