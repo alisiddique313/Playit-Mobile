@@ -1,4 +1,4 @@
-name: Expo EAS Android APK
+name: Expo EAS Android Build
 
 on:
   workflow_dispatch:
@@ -20,7 +20,7 @@ on:
 
 jobs:
   build:
-    name: Build installable Android APK
+    name: Build Android APK on EAS
     runs-on: ubuntu-latest
     environment: production
 
@@ -47,7 +47,7 @@ jobs:
       - name: Install EAS CLI
         run: npm install --global eas-cli
 
-      - name: Build APK with Expo
+      - name: Build preview APK on Expo EAS
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
@@ -56,14 +56,3 @@ jobs:
             exit 1
           fi
           eas build --platform android --profile preview --non-interactive --wait
-
-      - name: Download APK with clean filename
-        run: eas build:download --latest --platform android --path ./PLAYit.apk
-
-      - name: Upload PLAYit APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: PLAYit
-          path: ./PLAYit.apk
-          if-no-files-found: error
-          retention-days: 30
