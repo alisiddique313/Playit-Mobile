@@ -55,4 +55,15 @@ jobs:
             echo "Missing EXPO_TOKEN environment secret."
             exit 1
           fi
-          eas build --platform android --profile preview --non-interactive
+          eas build --platform android --profile preview --non-interactive --wait
+
+      - name: Download APK with clean filename
+        run: eas build:download --latest --platform android --path ./PLAYit.apk
+
+      - name: Upload PLAYit APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PLAYit
+          path: ./PLAYit.apk
+          if-no-files-found: error
+          retention-days: 30
