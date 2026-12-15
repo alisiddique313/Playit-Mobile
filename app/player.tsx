@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, BackHandler, Pressable, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
@@ -73,10 +73,11 @@ function AudioPlayerScreen({ uri, filename, onNext, onPrevious, canNext, canPrev
   );
 }
 
-function VideoPlayerScreen({ uri, filename, onNext, onPrevious, canNext, canPrevious }: {
-  uri: string; filename: string; onNext: () => void; onPrevious: () => void; canNext: boolean; canPrevious: boolean;
+function VideoPlayerScreen({ uri, filename, onNext, onPrevious, onBack, canNext, canPrevious }: {
+  uri: string; filename: string; onNext: () => void; onPrevious: () => void; onBack: () => void; canNext: boolean; canPrevious: boolean;
 }) {
   const [autoRotate, setAutoRotate] = useState(true);
+  const [progressWidth, setProgressWidth] = useState(0);
   const player = useVideoPlayer({ uri }, (instance) => {
     instance.timeUpdateEventInterval = 0.5;
   });
@@ -92,7 +93,7 @@ function VideoPlayerScreen({ uri, filename, onNext, onPrevious, canNext, canPrev
     player.play();
     return () => {
       player.pause();
-      void ScreenOrientation.unlockAsync().catch(() => undefined);
+      void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => undefined);
     };
   }, [player]);
 
@@ -119,13 +120,18 @@ function VideoPlayerScreen({ uri, filename, onNext, onPrevious, canNext, canPrev
     player.currentTime = Math.max(0, Math.min(player.duration || 0, currentTime + delta));
   };
 
+  const seekToPosition = (positionX: number) => {
+    if (progressWidth <= 0 || player.duration <= 0) return;
+    player.currentTime = Math.max(0, Math.min(player.duration, (positionX / progressWidth) * player.duration));
+  };
+
   return (
     <View style={styles.videoPage}>
       <StatusBar hidden />
       <VideoView player={player} style={styles.videoFullscreen} nativeControls={false} contentFit="contain" />
       <View style={styles.videoOverlay}>
         <View style={styles.videoTopBar}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close video player" onPress={() => router.back()} style={styles.videoIconButton}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close video player" onPress={onBack} style={styles.videoIconButton}>
             <Ionicons name="arrow-back" size={23} color="#FFFFFF" />
           </Pressable>
           <Text style={styles.videoHeaderTitle} numberOfLines={1}>{filename}</Text>
@@ -144,9 +150,16 @@ function VideoPlayerScreen({ uri, filename, onNext, onPrevious, canNext, canPrev
 
         <View style={styles.videoBottomPanel}>
           <Text style={styles.videoNowPlaying} numberOfLines={1}>NOW PLAYING · {autoRotate ? "AUTO ROTATE" : "ROTATION LOCKED"}</Text>
-          <View style={styles.progressTrack}>
+          <Pressable
+            accessibilityRole="adjustable"
+            accessibilityLabel="Video progress"
+            accessibilityValue={{ min: 0, max: Math.floor(player.duration || 0), now: Math.floor(currentTime) }}
+            onLayout={(event) => setProgressWidth(event.nativeEvent.layout.width)}
+            onPress={(event) => seekToPosition(event.nativeEvent.locationX)}
+            style={styles.progressTrack}
+          >
             <View style={[styles.progressFill, { width: `${player.duration > 0 ? Math.min(100, (currentTime / player.duration) * 100) : 0}%` }]} />
-          </View>
+          </Pressable>
           <View style={styles.timeRow}>
             <Text style={styles.time}>{formatTime(currentTime)}</Text>
             <Text style={styles.time}>{formatTime(player.duration)}</Text>
@@ -187,8 +200,20 @@ export default function PlayerScreen() {
   const filename = queuedItem?.filename ?? (typeof params.filename === "string" ? params.filename : "Unknown media");
   const mediaType: MediaType = queuedItem?.mediaType ?? (params.mediaType === "video" ? "video" : "audio");
   const duration = queuedItem?.duration ?? (Number(params.duration) || 0);
+  const returnToLibrary = useCallback(() => {
+    if (router.canGoBack()) router.back();
+    else router.replace(mediaType === "video" ? "/(tabs)/index" : "/(tabs)/music");
+  }, [mediaType]);
   const canPrevious = queue.length > 0 && currentIndex > 0;
   const canNext = queue.length > 0 && currentIndex < queue.length - 1;
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      returnToLibrary();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [returnToLibrary]);
 
   useEffect(() => {
     if (!id || !uri) return;
@@ -202,13 +227,13 @@ export default function PlayerScreen() {
   }
 
   if (mediaType === "video") {
-    return <VideoPlayerScreen key={id} uri={uri} filename={filename} onNext={next} onPrevious={previous} canNext={canNext} canPrevious={canPrevious} />;
+    return <VideoPlayerScreen key={id} uri={uri} filename={filename} onNext={next} onPrevious={previous} onBack={returnToLibrary} canNext={canNext} canPrevious={canPrevious} />;
   }
 
   return (
     <View style={styles.page}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.backButton}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={returnToLibrary} style={styles.backButton}>
           <Ionicons name="arrow-back" size={22} color={colors.text} />
         </Pressable>
         <Text style={styles.headerTitle}>PLAYIT PLAYER</Text>

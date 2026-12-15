@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import * as MediaLibrary from "expo-media-library";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { colors } from "@/theme";
-import { getFavoriteMedia, getRecentHistory, getSavedMedia, LocalMedia, setMediaFavorite } from "@/database";
+import { getFavoriteMedia, getRecentHistory, getSavedMedia, hasCompletedMediaScan, LocalMedia, removeMediaRecord, setMediaFavorite } from "@/database";
 import { scanDeviceMedia } from "@/mediaScanner";
 import { usePlayerStore } from "@/playerStore";
 
@@ -19,8 +19,8 @@ function durationLabel(seconds: number) {
     : `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
-function MediaCard({ item, grid, favorite, onOpen, onFavorite }: {
-  item: LocalMedia; grid: boolean; favorite: boolean; onOpen: () => void; onFavorite: () => void;
+function MediaCard({ item, grid, favorite, onOpen, onFavorite, onDelete, deleting }: {
+  item: LocalMedia; grid: boolean; favorite: boolean; onOpen: () => void; onFavorite: () => void; onDelete: () => void; deleting: boolean;
 }) {
   const [imageFailed, setImageFailed] = useState(false);
   return <View style={[styles.mediaCard, grid && styles.gridCard]}>
@@ -37,9 +37,14 @@ function MediaCard({ item, grid, favorite, onOpen, onFavorite }: {
         <Text style={styles.meta}>{item.mediaType === "audio" ? "Music" : "Video"} · {durationLabel(item.duration)}</Text>
       </View>
     </Pressable>
-    <Pressable accessibilityRole="button" accessibilityLabel={favorite ? "Remove favorite" : "Add favorite"} onPress={onFavorite} style={styles.favorite}>
-      <Ionicons name={favorite ? "heart" : "heart-outline"} size={20} color={favorite ? colors.accent : colors.muted} />
-    </Pressable>
+    <View style={styles.cardActions}>
+      <Pressable accessibilityRole="button" accessibilityLabel={favorite ? "Remove favorite" : "Add favorite"} onPress={onFavorite} style={styles.favorite}>
+        <Ionicons name={favorite ? "heart" : "heart-outline"} size={20} color={favorite ? colors.accent : colors.muted} />
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="More options" disabled={deleting} onPress={onDelete} style={styles.moreButton}>
+        {deleting ? <ActivityIndicator size="small" color={colors.accent} /> : <Ionicons name="ellipsis-vertical" size={20} color={colors.muted} />}
+      </Pressable>
+    </View>
   </View>;
 }
 
@@ -57,6 +62,7 @@ export default function MediaBrowser({ mediaType, title, subtitle }: Props) {
   const [permissionModalVisible, setPermissionModalVisible] = useState(false);
   const [permissionCanAskAgain, setPermissionCanAskAgain] = useState(true);
   const [permissionChecking, setPermissionChecking] = useState(mediaType === "video");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -81,7 +87,6 @@ export default function MediaBrowser({ mediaType, title, subtitle }: Props) {
       }
 
       setPermissionChecking(true);
-      setLoading(true);
       try {
         const permission = await MediaLibrary.getPermissionsAsync(false, ["video"]);
         if (!active) return;
@@ -89,16 +94,24 @@ export default function MediaBrowser({ mediaType, title, subtitle }: Props) {
         if (!permission.granted) {
           setItems([]);
           setPermissionModalVisible(true);
-          setLoading(false);
           return;
         }
 
         setPermissionModalVisible(false);
-        const result = await scanDeviceMedia("video");
+        // Restore the saved library immediately; do not rescan every time this tab is opened.
+        await load();
         if (!active) return;
-        if (result.permissionGranted) await load();
+
+        const scanComplete = await hasCompletedMediaScan("video");
+        if (!active) return;
+        if (!scanComplete) {
+          setLoading(true);
+          await scanDeviceMedia("video");
+          if (!active) return;
+          await load();
+        }
       } catch (cause) {
-        if (active) setError(cause instanceof Error ? cause.message : "Could not check video permission.");
+        if (active) setError(cause instanceof Error ? cause.message : "Could not prepare the video library.");
       } finally {
         if (active) {
           setPermissionChecking(false);
@@ -169,6 +182,38 @@ export default function MediaBrowser({ mediaType, title, subtitle }: Props) {
     } catch { setError("Could not update favorites."); }
   };
 
+  const confirmDelete = async (item: LocalMedia) => {
+    setDeletingId(item.id);
+    setError("");
+    try {
+      // Android shows its own system confirmation before removing the media file.
+      const deleted = await MediaLibrary.deleteAssetsAsync([item.id]);
+      if (!deleted) {
+        setError("The media file was not deleted.");
+        return;
+      }
+      await removeMediaRecord(item.id);
+      setItems((current) => current.filter((saved) => saved.id !== item.id));
+      setFavorites((current) => current.filter((saved) => saved.id !== item.id));
+      setRecent((current) => current.filter((saved) => saved.id !== item.id));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not delete this media file.");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const askDelete = (item: LocalMedia) => {
+    Alert.alert(
+      "Delete permanently?",
+      `“${item.filename}” will be removed from your device. This cannot be undone.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: () => { void confirmDelete(item); } }
+      ]
+    );
+  };
+
   const total = items.filter((item) => item.mediaType === mediaType).length;
   const cycleSort = () => setSort((current) => current === "name" ? "recent" : current === "recent" ? "duration" : "name");
 
@@ -225,7 +270,7 @@ export default function MediaBrowser({ mediaType, title, subtitle }: Props) {
           keyExtractor={(item) => item.id}
           columnWrapperStyle={grid ? styles.gridRow : undefined}
           contentContainerStyle={styles.mediaList}
-          renderItem={({ item }) => <MediaCard item={item} grid={grid} favorite={favorites.some((fav) => fav.id === item.id)} onOpen={() => open(item)} onFavorite={() => void toggleFavorite(item)} />}
+          renderItem={({ item }) => <MediaCard item={item} grid={grid} favorite={favorites.some((fav) => fav.id === item.id)} onOpen={() => open(item)} onFavorite={() => void toggleFavorite(item)} onDelete={() => askDelete(item)} deleting={deletingId === item.id} />}
         />}
       <Text style={styles.footer}>YOUR MEDIA. YOUR WORLD. <Text style={styles.footerAccent}>PLAYit.</Text></Text>
     </ScrollView>
@@ -308,7 +353,9 @@ const styles = StyleSheet.create({
   mediaInfo: { flex: 1, minWidth: 0 },
   filename: { color: colors.text, fontSize: 12, fontWeight: "700" },
   meta: { color: colors.muted, fontSize: 10, marginTop: 5 },
+  cardActions: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 2 },
   favorite: { width: 31, height: 36, alignItems: "center", justifyContent: "center" },
+  moreButton: { width: 31, height: 36, alignItems: "center", justifyContent: "center" },
   empty: { minHeight: 230, alignItems: "center", justifyContent: "center", paddingHorizontal: 25 },
   emptyIcon: { width: 66, height: 66, borderRadius: 22, backgroundColor: colors.surfaceRaised, alignItems: "center", justifyContent: "center", marginBottom: 15 },
   emptyTitle: { color: colors.text, fontSize: 17, fontWeight: "800" },
