@@ -45,6 +45,10 @@ async function getDatabase() {
         PRIMARY KEY (id, played_at)
       );
       CREATE INDEX IF NOT EXISTS idx_history_played_at ON play_history(played_at DESC);
+      CREATE TABLE IF NOT EXISTS media_scan_state (
+        media_type TEXT PRIMARY KEY NOT NULL CHECK(media_type IN ('audio', 'video')),
+        scanned_at INTEGER NOT NULL
+      );
     `);
   }
   return database;
@@ -133,4 +137,35 @@ export async function getRecentHistory(limit = 50): Promise<LocalMedia[]> {
      LIMIT ?`,
     Math.max(1, Math.min(200, Math.floor(limit)))
   );
+}
+export async function hasCompletedMediaScan(mediaType: "audio" | "video"): Promise<boolean> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<{ scanned: number }>(
+    "SELECT 1 AS scanned FROM media_scan_state WHERE media_type = ?",
+    mediaType
+  );
+  return Boolean(row?.scanned);
+}
+
+export async function markMediaScanComplete(mediaType?: "audio" | "video") {
+  const db = await getDatabase();
+  const types: Array<"audio" | "video"> = mediaType ? [mediaType] : ["audio", "video"];
+  await db.withTransactionAsync(async () => {
+    for (const type of types) {
+      await db.runAsync(
+        "INSERT OR REPLACE INTO media_scan_state (media_type, scanned_at) VALUES (?, ?)",
+        type,
+        Date.now()
+      );
+    }
+  });
+}
+
+export async function removeMediaRecord(id: string) {
+  const db = await getDatabase();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync("DELETE FROM media WHERE id = ?", id);
+    await db.runAsync("DELETE FROM favorite_media WHERE id = ?", id);
+    await db.runAsync("DELETE FROM play_history WHERE id = ?", id);
+  });
 }

@@ -1,5 +1,5 @@
 import * as MediaLibrary from "expo-media-library";
-import { LocalMedia, replaceMediaLibrary } from "./database";
+import { LocalMedia, markMediaScanComplete, replaceMediaLibrary } from "./database";
 
 export type ScanResult = {
   items: LocalMedia[];
@@ -46,5 +46,6 @@ export async function scanDeviceMedia(mediaType?: "audio" | "video"): Promise<Sc
   }
 
   await replaceMediaLibrary(collected, mediaType);
+  await markMediaScanComplete(mediaType);
   return { items: collected, permissionGranted: true };
 }
