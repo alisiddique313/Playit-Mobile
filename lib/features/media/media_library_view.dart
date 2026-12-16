@@ -39,7 +39,9 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
   @override
   void didUpdateWidget(covariant MediaLibraryView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.active && (!oldWidget.active || oldWidget.type != widget.type)) _scan();
+    if (widget.active && (!oldWidget.active || oldWidget.type != widget.type)) {
+      _scan();
+    }
   }
 
   Future<void> _scan() async {
