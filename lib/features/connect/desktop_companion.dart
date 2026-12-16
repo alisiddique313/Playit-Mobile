@@ -12,9 +12,10 @@ class DesktopCompanion {
   DesktopCompanion._({
     required this.host,
     required this.port,
-    required this._key,
-    this._token,
-  });
+    required List<int> key,
+    String? token,
+  }) : _key = key,
+       _token = token;
 
   static const int defaultPort = 47831;
   static const String _storageKey = 'playit.desktop.companion.v1';
@@ -31,7 +32,9 @@ class DesktopCompanion {
   static Future<DesktopCompanion?> restore() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_storageKey);
-    if (raw == null) return null;
+    if (raw == null) {
+      return null;
+    }
     try {
       final data = jsonDecode(raw) as Map<String, dynamic>;
       final key = base64Url.decode(base64Url.normalize(data['key'] as String));
@@ -43,8 +46,8 @@ class DesktopCompanion {
       return DesktopCompanion._(
         host: data['host'] as String,
         port: data['port'] as int,
-        _key: key,
-        _token: token,
+        key: key,
+        token: token,
       );
     } catch (_) {
       await prefs.remove(_storageKey);
@@ -65,7 +68,7 @@ class DesktopCompanion {
       throw const FormatException('The desktop pairing code is invalid.');
     }
 
-    final companion = DesktopCompanion._(host: host, port: port, _key: key);
+    final companion = DesktopCompanion._(host: host, port: port, key: key);
     try {
       final response = await companion._request('/api/pair', {'type': 'pair'});
       final token = response['token']?.toString();
@@ -97,14 +100,20 @@ class DesktopCompanion {
 
   Future<void> control(String action, {int? positionMs, double? value}) async {
     final body = <String, dynamic>{'token': _requireToken(), 'action': action};
-    if (positionMs != null) body['positionMs'] = positionMs;
-    if (value != null) body['value'] = value;
+    if (positionMs != null) {
+      body['positionMs'] = positionMs;
+    }
+    if (value != null) {
+      body['value'] = value;
+    }
     await _request('/api/control', body);
   }
 
   Future<void> disconnect() async {
     try {
-      if (isPaired) await _request('/api/revoke', {'token': _token});
+      if (isPaired) {
+        await _request('/api/revoke', {'token': _token});
+      }
     } finally {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_storageKey);
@@ -115,7 +124,9 @@ class DesktopCompanion {
 
   String _requireToken() {
     final token = _token;
-    if (token == null) throw StateError('This phone is not paired with a desktop.');
+    if (token == null) {
+      throw StateError('This phone is not paired with a desktop.');
+    }
     return token;
   }
 
@@ -177,9 +188,13 @@ class DesktopCompanion {
 
   static bool _isPrivateIpv4(String value) {
     final parts = value.split('.');
-    if (parts.length != 4) return false;
+    if (parts.length != 4) {
+      return false;
+    }
     final octets = parts.map(int.tryParse).toList();
-    if (octets.any((part) => part == null || part < 0 || part > 255)) return false;
+    if (octets.any((part) => part == null || part < 0 || part > 255)) {
+      return false;
+    }
     final a = octets[0]!;
     final b = octets[1]!;
     return a == 10 || (a == 172 && b >= 16 && b <= 31) || (a == 192 && b == 168);
