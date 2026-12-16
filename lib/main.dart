@@ -68,7 +68,6 @@ class _PlayitHomePageState extends State<PlayitHomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final destination = _destinations[_selectedIndex];
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -95,7 +94,7 @@ class _PlayitHomePageState extends State<PlayitHomePage> {
       body: SafeArea(
         child: IndexedStack(
           index: _selectedIndex,
-          children: const [
+          children: [
             MediaLibraryView(type: MediaLibraryType.video, active: _selectedIndex == 0),
             MediaLibraryView(type: MediaLibraryType.audio, active: _selectedIndex == 1),
             ConnectView(),
