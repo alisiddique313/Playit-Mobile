@@ -31,7 +31,9 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
   bool get _isVideo => widget.type == MediaLibraryType.video;
   List<MediaItem> get _filteredItems {
     final query = _searchController.text.trim().toLowerCase();
-    if (query.isEmpty) return _items;
+    if (query.isEmpty) {
+      return _items;
+    }
     return _items.where((item) => item.name.toLowerCase().contains(query)).toList();
   }
 
@@ -40,9 +42,13 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
     super.initState();
     _searchController.addListener(_refresh);
     _audioPlayer.playerStateStream.listen((_) {
-      if (mounted) setState(() {});
+      if (mounted) {
+      setState(() {});
+    }
     });
-    if (widget.active) _scan();
+    if (widget.active) {
+      _scan();
+    }
   }
 
   @override
@@ -54,7 +60,9 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
   }
 
   void _refresh() {
-    if (mounted) setState(() {});
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   Future<void> _scan() async {
@@ -66,7 +74,12 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
     try {
       final granted = await _manager.requestStoragePermission();
       if (!granted) {
-        if (mounted) setState(() { _permissionDenied = true; _loading = false; });
+        if (mounted) {
+          setState(() {
+            _permissionDenied = true;
+            _loading = false;
+          });
+        }
         return;
       }
       final items = await _manager.getMediaPage(
@@ -81,7 +94,12 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() { _error = e.toString(); _loading = false; });
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+          _loading = false;
+        });
+      }
     }
   }
 
@@ -113,9 +131,15 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
   }
 
   String _formatSize(int bytes) {
-    if (bytes >= 1024 * 1024 * 1024) return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
-    if (bytes >= 1024 * 1024) return '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
-    if (bytes >= 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
+    if (bytes >= 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
+    }
+    if (bytes >= 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
+    }
+    if (bytes >= 1024) {
+      return '${(bytes / 1024).toStringAsFixed(0)} KB';
+    }
     return '$bytes B';
   }
 
@@ -177,7 +201,9 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
   }
 
   Widget _buildBody(List<MediaItem> items, Color accent) {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
     if (_permissionDenied) {
       return _EmptyState(icon: Icons.folder_off_rounded, title: 'Media permission needed',
         message: 'Allow PLAYit to access audio and video files on your phone.',
@@ -294,7 +320,9 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
     for (final item in _items) {
       if (item.uri == _playingUri) { current = item; break; }
     }
-    if (current == null) return const SizedBox.shrink();
+    if (current == null) {
+      return const SizedBox.shrink();
+    }
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -338,7 +366,9 @@ class _MediaThumbnailState extends State<_MediaThumbnail> {
         dateModified: widget.item.dateModified,
         kind: widget.item.kind,
       );
-      if (mounted) setState(() => _thumbnailPath = path);
+      if (mounted) {
+        setState(() => _thumbnailPath = path);
+      }
     } catch (_) {}
   }
 
@@ -379,10 +409,14 @@ class _VideoPlayerPageState extends State<_VideoPlayerPage> {
       ? VideoPlayerController.contentUri(uri)
       : VideoPlayerController.file(File(widget.item.path ?? uri.toFilePath()));
     _controller.initialize().then((_) {
-        if (mounted) setState(() => _ready = true);
+        if (mounted) {
+          setState(() => _ready = true);
+        }
         _controller.play();
       }).catchError((Object error) {
-        if (mounted) setState(() => _error = error.toString());
+        if (mounted) {
+          setState(() => _error = error.toString());
+        }
       });
   }
 
