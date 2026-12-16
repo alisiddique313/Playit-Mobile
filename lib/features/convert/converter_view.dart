@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:ffmpeg_kit_flutter_new_full/ffmpeg_kit.dart';
@@ -106,7 +107,7 @@ class _ConverterViewState extends State<ConverterView> {
                 color: Theme.of(context).colorScheme.onSurfaceVariant)),
         const SizedBox(height: 22),
         DropdownButtonFormField<_ConversionKind>(
-          value: _kind,
+          initialValue: _kind,
           decoration: const InputDecoration(
               labelText: 'Conversion type', border: OutlineInputBorder()),
           items: const [
@@ -131,7 +132,7 @@ class _ConverterViewState extends State<ConverterView> {
         if (_kind != _ConversionKind.videoToMp3) ...[
           const SizedBox(height: 14),
           DropdownButtonFormField<String>(
-            value: formats.contains(_format) ? _format : formats.first,
+            initialValue: formats.contains(_format) ? _format : formats.first,
             decoration: const InputDecoration(
                 labelText: 'Output format', border: OutlineInputBorder()),
             items: formats
