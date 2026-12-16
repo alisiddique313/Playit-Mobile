@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'features/connect/connect_view.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -102,12 +103,14 @@ class _PlayitHomePageState extends State<PlayitHomePage> {
       body: SafeArea(
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 180),
-          child: _FeatureLanding(
-            key: ValueKey(_selectedIndex),
-            title: destination.label,
-            icon: destination.icon,
-            description: _descriptionFor(_selectedIndex),
-          ),
+          child: _selectedIndex == 2
+              ? const ConnectView(key: ValueKey('connect'))
+              : _FeatureLanding(
+                  key: ValueKey(_selectedIndex),
+                  title: destination.label,
+                  icon: destination.icon,
+                  description: _descriptionFor(_selectedIndex),
+                ),
         ),
       ),
       bottomNavigationBar: NavigationBar(
