@@ -92,14 +92,22 @@ jobs:
       - name: Generate Android platform files
         run: flutter create --platforms=android --org com.alisiddique313 --project-name playitmobile .
 
+      - name: Generate PLAYit launcher icon
+        run: dart run flutter_launcher_icons
+
+      - name: Generate PLAYit splash screen
+        run: dart run flutter_native_splash:create
+
       - name: Build release APK
-        run: flutter build apk --release
+        run: |
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk playit.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: playit-mobile-android-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: playit.apk
           if-no-files-found: error
           retention-days: 14
 
