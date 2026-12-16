@@ -30,7 +30,9 @@ class _ConnectViewState extends State<ConnectView> {
 
   Future<void> _restore() async {
     final desktop = await DesktopCompanion.restore();
-    if (!mounted || desktop == null) return;
+    if (!mounted || desktop == null) {
+      return;
+    }
     setState(() => _desktop = desktop);
     await _refresh();
     _startPolling();
@@ -67,7 +69,9 @@ class _ConnectViewState extends State<ConnectView> {
         ],
       ),
     );
-    if (payload != null) await _connect(payload);
+    if (payload != null) {
+      await _connect(payload);
+    }
   }
 
   Future<void> _connectFromField() async {
@@ -97,9 +101,13 @@ class _ConnectViewState extends State<ConnectView> {
       await _refresh();
       _startPolling();
     } catch (error) {
-      if (mounted) setState(() => _error = _friendlyError(error));
+      if (mounted) {
+        setState(() => _error = _friendlyError(error));
+      }
     } finally {
-      if (mounted) setState(() => _connecting = false);
+      if (mounted) {
+        setState(() => _connecting = false);
+      }
     }
   }
 
@@ -110,20 +118,28 @@ class _ConnectViewState extends State<ConnectView> {
 
   Future<void> _refresh({bool silent = false}) async {
     final desktop = _desktop;
-    if (desktop == null || _loading) return;
+    if (desktop == null || _loading) {
+      return;
+    }
     _loading = true;
     try {
       final state = await desktop.getState();
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _playback = state;
         _error = null;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _playback = null;
-        if (!silent) _error = _friendlyError(error);
+        if (!silent) {
+          _error = _friendlyError(error);
+        }
       });
     } finally {
       _loading = false;
@@ -132,12 +148,16 @@ class _ConnectViewState extends State<ConnectView> {
 
   Future<void> _control(String action, {int? positionMs, double? value}) async {
     final desktop = _desktop;
-    if (desktop == null) return;
+    if (desktop == null) {
+      return;
+    }
     try {
       await desktop.control(action, positionMs: positionMs, value: value);
       await _refresh();
     } catch (error) {
-      if (mounted) setState(() => _error = _friendlyError(error));
+      if (mounted) {
+        setState(() => _error = _friendlyError(error));
+      }
     }
   }
 
@@ -153,7 +173,9 @@ class _ConnectViewState extends State<ConnectView> {
     try {
       await desktop?.disconnect();
     } catch (_) {
-      if (mounted) setState(() => _error = 'Disconnected locally. Desktop may still show this phone as paired.');
+      if (mounted) {
+        setState(() => _error = 'Disconnected locally. Desktop may still show this phone as paired.');
+      }
     }
   }
 
