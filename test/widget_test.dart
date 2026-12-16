@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:playit_mobile/main.dart';
 
 void main() {
   testWidgets('shows the PLAYit destinations and switches tabs',
       (tester) async {
+    SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const PlayitMobileApp());
 
     expect(find.text('PLAYit'), findsOneWidget);
