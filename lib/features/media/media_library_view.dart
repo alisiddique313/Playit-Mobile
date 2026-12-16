@@ -40,7 +40,9 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
     super.initState();
     _searchController.addListener(_refresh);
     _audioPlayer.playerStateStream.listen((_) {
-      if (mounted) setState(() {});
+      if (mounted) {
+      setState(() {});
+    }
     });
     if (widget.active) _scan();
   }
@@ -66,7 +68,12 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
     try {
       final granted = await _manager.requestStoragePermission();
       if (!granted) {
-        if (mounted) setState(() { _permissionDenied = true; _loading = false; });
+        if (mounted) {
+          setState(() {
+            _permissionDenied = true;
+            _loading = false;
+          });
+        }
         return;
       }
       final items = await _manager.getMediaPage(
@@ -81,7 +88,12 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() { _error = e.toString(); _loading = false; });
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+          _loading = false;
+        });
+      }
     }
   }
 
@@ -113,9 +125,15 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
   }
 
   String _formatSize(int bytes) {
-    if (bytes >= 1024 * 1024 * 1024) return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
-    if (bytes >= 1024 * 1024) return '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
-    if (bytes >= 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
+    if (bytes >= 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
+    }
+    if (bytes >= 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
+    }
+    if (bytes >= 1024) {
+      return '${(bytes / 1024).toStringAsFixed(0)} KB';
+    }
     return '$bytes B';
   }
 
