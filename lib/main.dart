@@ -97,9 +97,9 @@ class _PlayitHomePageState extends State<PlayitHomePage> {
           children: [
             MediaLibraryView(type: MediaLibraryType.video, active: _selectedIndex == 0),
             MediaLibraryView(type: MediaLibraryType.audio, active: _selectedIndex == 1),
-            ConnectView(),
-            ConverterView(),
-            _SettingsView(),
+            const ConnectView(),
+            const ConverterView(),
+            const _SettingsView(),
           ],
         ),
       ),
