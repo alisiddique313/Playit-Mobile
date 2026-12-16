@@ -376,8 +376,8 @@ class _VideoPlayerPageState extends State<_VideoPlayerPage> {
     final uri = Uri.parse(widget.item.uri);
     _controller = uri.scheme == 'content'
       ? VideoPlayerController.contentUri(uri)
-      : VideoPlayerController.file(File(widget.item.path ?? uri.toFilePath()))
-      ..initialize().then((_) {
+      : VideoPlayerController.file(File(widget.item.path ?? uri.toFilePath()));
+    _controller.initialize().then((_) {
         if (mounted) setState(() => _ready = true);
         _controller.play();
       }).catchError((Object error) {
