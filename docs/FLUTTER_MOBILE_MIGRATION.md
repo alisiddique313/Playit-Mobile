@@ -2,7 +2,7 @@
 
 ## Goal
 
-Migrate the existing PLAYit Android app from Expo / React Native to Flutter while preserving its current feature set, then add reliable local-network casting and remote control with PLAYit Windows. The Expo application remains intact until the Flutter build passes feature-parity and device testing.
+Build PLAYit Android as a Flutter-only application, preserving the documented mobile feature set and adding reliable local-network casting and remote control with PLAYit Windows. The legacy Expo / React Native application, dependencies, EAS configuration, and native build workflows have been removed from this branch.
 
 ## Repositories
 
@@ -11,9 +11,9 @@ Migrate the existing PLAYit Android app from Expo / React Native to Flutter whil
 
 ## Migration rules
 
-1. Work on `feat/flutter-mobile-migration`; do not rewrite or delete the Expo app on `main`.
+1. Work on `feat/flutter-mobile-migration`; keep all mobile application implementation in `flutter/`.
 2. Use the Windows Flutter app as a reference for architecture and playback, but verify every plugin on Android before reuse.
-3. Preserve local media and user data where practical. Plan a safe migration/export path for SQLite data; never silently wipe the Expo database.
+3. Preserve user media and app data where practical. Define an import/export path for any user data before replacing an installed legacy app.
 4. Keep dependencies free/open-source where possible and avoid paid services.
 5. Deliver work in reviewable commits and PRs. Do not merge without the user's approval.
 6. Do not call a feature complete until it has a real implementation and a test on target devices.
@@ -52,9 +52,9 @@ The Connect and Convert screens are part of the existing app and must not be dro
 ## Delivery phases
 
 ### Phase 0 — Audit and foundation
-- Inventory all mobile screens, player behavior, database schema, permissions, Connect protocol, Convert workflow, and Windows player architecture.
+- Use the captured feature inventory and companion QA notes to define parity requirements.
 - Confirm Android and Windows plugin compatibility.
-- Add Flutter project foundation and CI checks without touching the Expo app.
+- Keep the Flutter project and CI as the only mobile application/build system.
 
 ### Phase 1 — Flutter app shell and UI
 - Build navigation, responsive PLAYit design system, app theme, settings, and Android app identity.
@@ -78,7 +78,7 @@ The Connect and Convert screens are part of the existing app and must not be dro
 ### Phase 6 — QA and release
 - Run Dart formatting, static analysis, unit/widget tests, and Android release builds.
 - Test on a real Android phone and Windows PC connected through the phone hotspot, with mobile data disabled.
-- Verify old Expo app remains buildable until parity is accepted.
+- Verify Flutter builds and passes device testing before publishing.
 - Publish APK and Windows installer only after successful QA and user approval.
 
 ## Acceptance criteria

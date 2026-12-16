@@ -18,10 +18,12 @@ flutter build windows --release
 ```powershell
 git checkout main
 git pull origin main
-npm install
-npx expo install --check
-npm run typecheck
-npx expo run:android --variant release
+cd flutter
+flutter pub get
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze --fatal-infos
+flutter test
+flutter build apk --release
 ```
 
 ## Device-to-device checks
