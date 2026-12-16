@@ -16,7 +16,7 @@ void main() {
     expect(find.text('Settings'), findsAtLeastNWidgets(1));
 
     await tester.tap(find.text('Connect').last);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('Connect to PLAYit Desktop'), findsOneWidget);
     expect(find.text('Scan desktop QR code'), findsOneWidget);
