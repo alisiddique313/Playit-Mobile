@@ -52,6 +52,43 @@ jobs:
       - name: Test
         run: flutter test
 
+      # Install the exact NDK version requested by the Flutter Android project.
+      # sdkmanager downloads can occasionally terminate early on hosted runners, so retry
+      # cleanly before allowing Gradle to configure the Android project.
+      - name: Install Android NDK with retry
+        shell: bash
+        env:
+          ANDROID_NDK_VERSION: "28.2.13676358"
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          fi
+
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+
+          for attempt in 1 2 3; do
+            echo "Installing Android NDK ${ANDROID_NDK_VERSION} (attempt ${attempt}/3)"
+            if "$SDKMANAGER" --install "ndk;${ANDROID_NDK_VERSION}"; then
+              echo "NDK installation completed."
+              exit 0
+            fi
+
+            if [ "$attempt" -lt 3 ]; then
+              echo "NDK download was interrupted. Removing incomplete package and retrying..."
+              rm -rf "$SDK_ROOT/ndk/${ANDROID_NDK_VERSION}"
+              rm -rf "$SDK_ROOT/temp"/*
+              sleep 15
+            fi
+          done
+
+          echo "NDK installation failed after 3 attempts."
+          exit 1
+
+      - name: Verify Android NDK
+        run: test -f "$ANDROID_HOME/ndk/28.2.13676358/source.properties"
+
       - name: Generate Android platform files
         run: flutter create --platforms=android --org com.alisiddique313 --project-name playitmobile .
 
