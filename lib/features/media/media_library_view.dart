@@ -290,7 +290,10 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
   }
 
   Widget _miniPlayer() {
-    final current = _items.where((item) => item.uri == _playingUri).firstOrNull;
+    MediaItem? current;
+    for (final item in _items) {
+      if (item.uri == _playingUri) { current = item; break; }
+    }
     if (current == null) return const SizedBox.shrink();
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
@@ -300,11 +303,9 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
         const Icon(Icons.music_note_rounded, color: Color(0xFFC4B5FD)),
         const SizedBox(width: 10),
         Expanded(child: Text(current.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
-        IconButton(onPressed: () => _audioPlayer.seekToPrevious(), icon: const Icon(Icons.skip_previous_rounded)),
         IconButton(
           onPressed: () => _audioPlayer.playing ? _audioPlayer.pause() : _audioPlayer.play(),
           icon: Icon(_audioPlayer.playing ? Icons.pause_rounded : Icons.play_arrow_rounded)),
-        IconButton(onPressed: () => _audioPlayer.seekToNext(), icon: const Icon(Icons.skip_next_rounded)),
       ]),
     );
   }
