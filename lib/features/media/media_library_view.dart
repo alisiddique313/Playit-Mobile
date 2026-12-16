@@ -1,5 +1,6 @@
 import 'dart:io';
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:media_manager/media_manager.dart';
 import 'package:just_audio/just_audio.dart';
@@ -30,7 +31,7 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
   @override
   void initState() {
     super.initState();
-    if (widget.active) _scan();
+    if (widget.active) { _scan(); }
   }
 
   @override
@@ -58,10 +59,16 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
         }
         return;
       }
-      final files = _isVideo
-          ? await _manager.getAllVideos()
-          : await _manager.getAllAudio();
-      files.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+      final items = await _manager.getMediaPage(
+        type: _isVideo ? MediaType.video : MediaType.audio,
+        page: 0,
+        pageSize: 1000,
+      );
+      final files = items
+          .map((item) => item.path ?? item.uri)
+          .where((path) => path.isNotEmpty)
+          .toList()
+        ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
       if (mounted) {
         setState(() {
           _files = files;
@@ -91,7 +98,7 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
       if (_playingPath == path && _audioPlayer.playing) {
         await _audioPlayer.pause();
       } else {
-        await _audioPlayer.setFilePath(path);
+        await _audioPlayer.setAudioSource(AudioSource.uri(Uri.parse(path)));
         _playingPath = path;
         await _audioPlayer.play();
       }
@@ -203,7 +210,10 @@ class _VideoPlayerPageState extends State<_VideoPlayerPage> {
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.file(File(widget.path))
+    final mediaUri = Uri.parse(widget.path);
+    _controller = mediaUri.scheme == 'content'
+        ? VideoPlayerController.contentUri(mediaUri)
+        : VideoPlayerController.file(File(widget.path))
       ..initialize().then((_) {
         if (mounted) setState(() => _ready = true);
         _controller.play();
