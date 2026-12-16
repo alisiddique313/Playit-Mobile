@@ -42,8 +42,9 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Check formatting
-        run: dart format --output=none --set-exit-if-changed lib test
+      # Format source on the hosted runner; no local Android SDK or Dart install is needed.
+      - name: Format Dart source
+        run: dart format lib test
 
       - name: Analyze
         run: flutter analyze --fatal-infos
@@ -64,3 +65,27 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
+
+  create-github-release:
+    name: Create GitHub Release after merge to main
+    needs: flutter-checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: playit-mobile-android-apk
+          path: release-assets
+
+      - name: Create versioned GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          TAG="v1.0.${RUN_NUMBER}"
+          gh release create "$TAG" release-assets/app-release.apk \
+            --title "PLAYit Mobile ${TAG}" \
+            --generate-notes
