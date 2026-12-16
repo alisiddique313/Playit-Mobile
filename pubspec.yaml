@@ -1,7 +1,7 @@
 name: playit_mobile
 description: PLAYit Mobile Flutter application.
 publish_to: "none"
-version: 1.0.0+1
+version: 1.0.30+30
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -13,6 +13,12 @@ dependencies:
   cryptography: ^2.7.0
   mobile_scanner: ^7.1.3
   shared_preferences: ^2.3.2
+  media_manager: ^1.0.0
+  video_player: ^2.10.1
+  just_audio: ^0.10.5
+  file_picker: ^10.3.7
+  path_provider: ^2.1.5
+  ffmpeg_kit_flutter_new_full: ^4.0.0
 
 dev_dependencies:
   flutter_test:
