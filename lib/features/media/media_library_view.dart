@@ -8,8 +8,9 @@ import 'package:video_player/video_player.dart';
 enum MediaLibraryType { video, audio }
 
 class MediaLibraryView extends StatefulWidget {
-  const MediaLibraryView({super.key, required this.type});
+  const MediaLibraryView({super.key, required this.type, required this.active});
   final MediaLibraryType type;
+  final bool active;
 
   @override
   State<MediaLibraryView> createState() => _MediaLibraryViewState();
@@ -29,13 +30,13 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
   @override
   void initState() {
     super.initState();
-    _scan();
+    if (widget.active) _scan();
   }
 
   @override
   void didUpdateWidget(covariant MediaLibraryView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.type != widget.type) _scan();
+    if (widget.active && (!oldWidget.active || oldWidget.type != widget.type)) _scan();
   }
 
   Future<void> _scan() async {
