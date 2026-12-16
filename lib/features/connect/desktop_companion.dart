@@ -65,7 +65,7 @@ class DesktopCompanion {
 
     final companion = DesktopCompanion._(host: host, port: port, _key: key);
     try {
-      final response = await companion._request('/api/pair', {'type': 'pair'}, pairing: true);
+      final response = await companion._request('/api/pair', {'type': 'pair'});
       final token = response['token']?.toString();
       if (token == null || token.isEmpty) {
         throw const FormatException('The desktop did not return a pairing token.');
@@ -119,9 +119,8 @@ class DesktopCompanion {
 
   Future<Map<String, dynamic>> _request(
     String path,
-    Map<String, dynamic> body, {
-    bool pairing = false,
-  }) async {
+    Map<String, dynamic> body,
+  ) async {
     final nonce = Uint8List.fromList(
       List<int>.generate(12, (_) => Random.secure().nextInt(256)),
     );
