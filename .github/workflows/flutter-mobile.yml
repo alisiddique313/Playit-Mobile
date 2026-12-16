@@ -136,6 +136,6 @@ jobs:
           RUN_NUMBER: ${{ github.run_number }}
         run: |
           TAG="v1.0.${RUN_NUMBER}"
-          gh release create "$TAG" release-assets/app-release.apk \
+          gh release create "$TAG" release-assets/playit.apk \
             --title "PLAYit Mobile ${TAG}" \
             --generate-notes
