@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -36,14 +35,17 @@ class DesktopCompanion {
     try {
       final data = jsonDecode(raw) as Map<String, dynamic>;
       final key = base64Url.decode(base64Url.normalize(data['key'] as String));
-      final companion = DesktopCompanion._(
+      final token = data['token'] as String;
+      if (key.length != 32 || token.isEmpty) {
+        await prefs.remove(_storageKey);
+        return null;
+      }
+      return DesktopCompanion._(
         host: data['host'] as String,
         port: data['port'] as int,
         _key: key,
-        _token: data['token'] as String,
+        _token: token,
       );
-      if (key.length != 32 || companion._token!.isEmpty) return null;
-      return companion;
     } catch (_) {
       await prefs.remove(_storageKey);
       return null;
