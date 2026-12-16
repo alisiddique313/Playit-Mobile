@@ -16,10 +16,8 @@ void main() {
     await tester.tap(find.text('Connect').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('A better way to play'), findsOneWidget);
-    expect(
-      find.text('Pair with PLAYit for Windows over your local network.'),
-      findsOneWidget,
-    );
+    expect(find.text('Connect to PLAYit Desktop'), findsOneWidget);
+    expect(find.text('Scan desktop QR code'), findsOneWidget);
+    expect(find.text('Enter pairing code'), findsOneWidget);
   });
 }
