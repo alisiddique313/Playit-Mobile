@@ -18,7 +18,7 @@ class MediaLibraryView extends StatefulWidget {
 }
 
 class _MediaLibraryViewState extends State<MediaLibraryView> {
-  final MediaManager _manager = MediaManager();
+  final MediaManager _manager = const MediaManager();
   final AudioPlayer _audioPlayer = AudioPlayer();
   List<String> _files = [];
   bool _loading = true;
@@ -31,7 +31,9 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
   @override
   void initState() {
     super.initState();
-    if (widget.active) { _scan(); }
+    if (widget.active) {
+      _scan();
+    }
   }
 
   @override
