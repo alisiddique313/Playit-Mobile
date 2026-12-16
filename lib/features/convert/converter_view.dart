@@ -63,10 +63,14 @@ class _ConverterViewState extends State<ConverterView> {
       final command = switch (_kind) {
         _ConversionKind.videoToMp3 =>
           '-y -i $input -vn -c:a libmp3lame -q:a 2 $output',
-        _ConversionKind.videoFormat =>
-          '-y -i $input -c:v mpeg4 -q:v 4 -c:a aac -b:a 192k $output',
-        _ConversionKind.audioFormat =>
-          '-y -i $input -vn -c:a aac -b:a 192k $output',
+        _ConversionKind.videoFormat => _format == 'webm'
+            ? '-y -i $input -c:v libvpx-vp9 -crf 32 -b:v 0 -c:a libopus $output'
+            : '-y -i $input -c:v mpeg4 -q:v 4 -c:a aac -b:a 192k $output',
+        _ConversionKind.audioFormat => switch (_format) {
+            'wav' => '-y -i $input -vn -c:a pcm_s16le $output',
+            'ogg' => '-y -i $input -vn -c:a libvorbis -q:a 5 $output',
+            _ => '-y -i $input -vn -c:a aac -b:a 192k $output',
+          },
       };
       final session = await FFmpegKit.execute(command);
       final code = await session.getReturnCode();
