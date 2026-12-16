@@ -152,7 +152,7 @@ class _ConnectViewState extends State<ConnectView> {
     });
     try {
       await desktop?.disconnect();
-    } catch (error) {
+    } catch (_) {
       if (mounted) setState(() => _error = 'Disconnected locally. Desktop may still show this phone as paired.');
     }
   }
