@@ -27,6 +27,16 @@ flutter test
 
 To run or build Android locally, an Android SDK is required. If your laptop has limited storage, use the GitHub Actions workflow instead; it generates the Android runner and builds the APK on a hosted runner.
 
+## Connect to PLAYit for Windows
+
+1. Start PLAYit on Windows and open **Connect** in the desktop sidebar.
+2. Select **Show pairing QR**. Keep this screen open; the QR pairing key expires after two minutes.
+3. On Android, open **Connect** and scan the QR code. You can also paste the full `playit://pair?... ` payload.
+4. Keep both devices on the same Wi-Fi network, or connect Windows to the Android phone's hotspot. Internet access is not required.
+5. Once paired, the phone shows desktop playback status and can play/pause, skip tracks, seek, and adjust volume. Disconnecting from the phone revokes that paired device on Windows.
+
+The phone client uses the existing Windows companion protocol: HTTP on the private LAN at port `47831`, with AES-256-GCM encrypted request/response envelopes. Windows must be allowed to accept PLAYit connections on the private network in Windows Firewall. Do not expose this port to the public internet.
+
 ## Migration status
 
 The repository is Flutter-only at the application/workflow level. The legacy Expo / React Native application, EAS configuration, Node package manifests and Expo Android workflows have been removed.
