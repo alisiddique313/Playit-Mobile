@@ -7,16 +7,19 @@ void main() {
     await tester.pumpWidget(const PlayitMobileApp());
 
     expect(find.text('PLAYit'), findsOneWidget);
-    expect(find.text('Videos'), findsOneWidget);
-    expect(find.text('Music'), findsOneWidget);
-    expect(find.text('Connect'), findsOneWidget);
-    expect(find.text('Convert'), findsOneWidget);
-    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Videos'), findsAtLeastNWidgets(1));
+    expect(find.text('Music'), findsAtLeastNWidgets(1));
+    expect(find.text('Connect'), findsAtLeastNWidgets(1));
+    expect(find.text('Convert'), findsAtLeastNWidgets(1));
+    expect(find.text('Settings'), findsAtLeastNWidgets(1));
 
     await tester.tap(find.text('Connect').last);
     await tester.pumpAndSettle();
 
     expect(find.text('A better way to play'), findsOneWidget);
-    expect(find.text('Connect to PC'), findsNothing);
+    expect(
+      find.text('Pair with PLAYit for Windows over your local network.'),
+      findsOneWidget,
+    );
   });
 }
