@@ -80,8 +80,7 @@ class _PlayitHomePageState extends State<PlayitHomePage> {
                   end: Alignment.bottomRight,
                 ),
               ),
-              child: const Icon(Icons.play_arrow_rounded,
-                  color: Colors.white, size: 25),
+              child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 25),
             ),
             const SizedBox(width: 11),
             const Text(
@@ -118,7 +117,10 @@ class _PlayitHomePageState extends State<PlayitHomePage> {
             .map(
               (destination) => NavigationDestination(
                 icon: Icon(destination.icon),
-                selectedIcon: Icon(destination.icon, color: const Color(0xFFA78BFA)),
+                selectedIcon: Icon(
+                  destination.icon,
+                  color: const Color(0xFFA78BFA),
+                ),
                 label: destination.label,
               ),
             )
