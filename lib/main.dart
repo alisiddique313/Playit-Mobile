@@ -96,8 +96,8 @@ class _PlayitHomePageState extends State<PlayitHomePage> {
         child: IndexedStack(
           index: _selectedIndex,
           children: const [
-            MediaLibraryView(type: MediaLibraryType.video),
-            MediaLibraryView(type: MediaLibraryType.audio),
+            MediaLibraryView(type: MediaLibraryType.video, active: _selectedIndex == 0),
+            MediaLibraryView(type: MediaLibraryType.audio, active: _selectedIndex == 1),
             ConnectView(),
             ConverterView(),
             _SettingsView(),
